@@ -279,6 +279,92 @@
 </div>
 
 <script>
+
+/* i18n: zh 开头中文，其余英文 */
+const LANG=/^zh/i.test(navigator.language||'')?'zh':'en';
+document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+document.title=LANG==='zh'?'假装上班平台 · 工作台':'Pretend Office · Workspace';
+const EN={
+'系统提示':'System Notice',
+'检测到您正在使用移动设备访问。':'You are accessing this platform from a mobile device.',
+'居家办公期间，请使用电脑打开本平台，并保持工位在线。':'While working from home, please open this platform on a computer and keep your desk online.',
+'知道了':'Got it',
+'工作台':'Workspace','日程':'Schedule','待办':'To-do','会议':'Meetings','通讯录':'Directory','审批':'Approvals','员':'Me',
+'产品研发部 · 远程办公':'Product R&D · Remote Work','我的工作':'My Work','日程安排':'Schedule','待办事项':'To-dos',
+'组织':'Organization','通讯录 / 工位':'Directory / Desks','审批中心':'Approvals','公告通知':'Announcements','人事':'HR',
+'考勤打卡':'Attendance','请假 / 调休':'Leave / Time Off',
+'搜索文档、联系人、应用…':'Search docs, contacts, apps…',
+'首页 / 工作台':'Home / Workspace','今日班次':"Today's Shift",
+'工作日 9:00–17:30 · 午休 12:00–13:30':'Weekdays 9:00–17:30 · Lunch 12:00–13:30',
+'上午班':'Morning Shift','午休':'Lunch Break','下午班':'Afternoon Shift',
+'全楼层同步专注':'Floor-wide Focus Sync',
+'所有工位同一时钟：每小时专注 50 分钟，休息 10 分钟':'All desks share one clock: 50 min focus, 10 min break every hour',
+'今日三件事':"Today's Top 3",'全部待办':'All to-dos',
+'晨会定下三件事，下班前逐项确认':'Set three things at standup, check them off before clocking out',
+'考勤':'Attendance','尚未打卡':'Not clocked in','上班打卡':'Clock In','今日在岗':'Time on Duty Today',
+'0 天':'0 days','连续出勤':'Attendance Streak','专注模式':'Focus Mode',
+'本层工位':'Desks on This Floor','正在连接…':'Connecting…','工位':'Desk','状态':'Status','部门':'Department',
+'远程办公规范更新：专注时段请保持状态牌准确':'Remote work policy update: keep your status plate accurate during focus time',
+'行政部 · 今天':'Admin · Today',
+'本周五 16:00 全员同步会，请提前安排工作':'All-hands sync this Friday 16:00 — please plan your work ahead',
+'产品研发部 · 昨天':'Product R&D · Yesterday',
+'午休时间 12:00–13:30，工位区保持安静':'Lunch break 12:00–13:30 — please keep the desk area quiet',
+'行政部 · 周一':'Admin · Monday',
+'我的状态':'My Status','状态会同步到你的工位牌':'Your status syncs to your desk plate',
+'首页 / 日程安排':'Home / Schedule','时间':'Time','事项':'Item','类型':'Type',
+'晨会：确认今日三件事':"Standup: confirm today's top 3",'例会':'Recurring',
+'上午班专注时段':'Morning focus block','工作':'Work','休息':'Break','下午班专注时段':'Afternoon focus block',
+'日结：确认三件事完成情况':"Wrap-up: review today's top 3",
+'首页 / 待办事项':'Home / To-dos','与工作台「今日三件事」同步':'Synced with "Today\'s Top 3" on the workspace',
+'首页 / 会议':'Home / Meetings','会议':'Meeting','晨会':'Standup','每天 09:00':'Daily 09:00','例行':'Recurring',
+'全员同步会':'All-hands Sync','周五 16:00':'Fri 16:00','已排期':'Scheduled','日结':'Wrap-up','每天 17:15':'Daily 17:15',
+'会议以状态同步为主，无需开麦。':'Meetings are status-sync only; no need to unmute.',
+'组织 / 通讯录':'Organization / Directory','组织 / 审批中心':'Organization / Approvals',
+'暂无待审批事项':'Nothing awaiting approval','组织 / 公告通知':'Organization / Announcements'
+};
+if(LANG==='en'){
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{const k=n.nodeValue.trim();if(EN[k])n.nodeValue=n.nodeValue.replace(k,EN[k]);});
+}
+const T=LANG==='zh'?{
+  morning:'上午班',lunch:'午休',afternoon:'下午班',notStarted:'未开班',offDuty:'已下班',
+  nextMorning:'上午班 9:00 开始',nextTomorrow:'明日 9:00 开班',
+  untilAfternoon:'距离下午班开始还有',untilShiftEnd:'距离本班次结束还有',untilNext:'，还有',
+  lunchPhase:'午休',offPhase:'非工作时间',lunchTitle:'午休中',offTitle:'当前不在班次内',
+  lunchDesc:'离开工位吃饭休息，13:30 下午班开始。',
+  offDesc:'班次为 9:00–12:00、13:30–17:30。也可以提前打卡，先把今天三件事定下来。',
+  focusPhase:'专注中',focusTitle:'专注时段',focusDesc:'全楼层同步专注中。处理手头的事，消息和杂念先放一边。',
+  breakPhase:'休息中',breakTitle:'休息时段',breakDesc:'起身活动、喝水、看窗外。下一个专注时段整点开始。',
+  taskPlaceholder:'写下今天要做的一件事',
+  days:n=>n+' 天',clockIn:'上班打卡',clockOut:'下班打卡',clockedOut:'今日已下班',
+  notClocked:'尚未打卡',onDuty:'在岗中',attDone:'今日考勤已完成',
+  summary:(dur,done,streak)=>`<b>今日结算</b><br>在岗 ${dur} · 三件事完成 ${done}/3 · 连续出勤 ${streak} 天<br>辛苦了，明天 9:00 见。`,
+  myDesk:'我的工位',desk:n=>'工位 '+n,empty:'空',dept:'产品研发部',
+  presence:(n,floor)=>`真实在场 ${n} 人（含你）· ${floor!==null?'第 '+(floor+1)+' 层':'—'}`,
+  reconnecting:'连接中断，正在重连…',focusMode:'专注模式',exitFocus:'退出专注模式'
+}:{
+  morning:'Morning Shift',lunch:'Lunch Break',afternoon:'Afternoon Shift',notStarted:'Not started',offDuty:'Off duty',
+  nextMorning:'Morning shift starts at 9:00',nextTomorrow:'Work starts tomorrow at 9:00',
+  untilAfternoon:'Afternoon shift starts in',untilShiftEnd:'This shift ends in',untilNext:', in',
+  lunchPhase:'Lunch',offPhase:'Off hours',lunchTitle:'On lunch break',offTitle:'Outside shift hours',
+  lunchDesc:'Step away for lunch. The afternoon shift starts at 13:30.',
+  offDesc:"Shifts run 9:00–12:00 and 13:30–17:30. You can also clock in early and set today's top 3.",
+  focusPhase:'Focusing',focusTitle:'Focus block',focusDesc:'The whole floor is focusing in sync. Work on the task at hand; messages can wait.',
+  breakPhase:'On break',breakTitle:'Break',breakDesc:'Stand up, get some water, look out the window. The next focus block starts on the hour.',
+  taskPlaceholder:'Write down one thing to do today',
+  days:n=>n+(n===1?' day':' days'),clockIn:'Clock In',clockOut:'Clock Out',clockedOut:'Clocked out today',
+  notClocked:'Not clocked in',onDuty:'On duty',attDone:"Today's attendance complete",
+  summary:(dur,done,streak)=>`<b>Daily wrap-up</b><br>On duty ${dur} · Top 3 done ${done}/3 · Attendance streak ${streak} day(s)<br>Good work — see you tomorrow at 9:00.`,
+  myDesk:'My Desk',desk:n=>'Desk '+n,empty:'Empty',dept:'Product R&D',
+  presence:(n,floor)=>`${n} people here (including you) · ${floor!==null?'Floor '+(floor+1):'—'}`,
+  reconnecting:'Connection lost, reconnecting…',focusMode:'Focus Mode',exitFocus:'Exit Focus Mode'
+};
+const TAG_EN={'求职':'Job Hunt','学习':'Study','生活':'Life'};
+const STATUS_EN={'专注中':'Focusing','放空中':'Spacing Out','休息中':'On Break','马上回来':'Be Right Back'};
+const tagLabel=t=>LANG==='zh'?t:(TAG_EN[t]||t);
+const statusLabel=s=>LANG==='zh'?s:(STATUS_EN[s]||s);
+
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -293,30 +379,30 @@ function showView(v){
 document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>showView(el.dataset.view)));
 
 /* 班次 */
-const SHIFTS=[{id:'segAM',name:'上午班',start:540,end:720},{id:'segLunch',name:'午休',start:720,end:810},{id:'segPM',name:'下午班',start:810,end:1050}];
+const SHIFTS=[{id:'segAM',name:'上午班',label:T.morning,start:540,end:720},{id:'segLunch',name:'午休',label:T.lunch,start:720,end:810},{id:'segPM',name:'下午班',label:T.afternoon,start:810,end:1050}];
 function shiftState(now){
   const m=now.getHours()*60+now.getMinutes();
-  for(const s of SHIFTS) if(m>=s.start&&m<s.end) return{cur:s,nextMin:s.end-m,label:s.name};
-  if(m<540) return{cur:null,nextMin:540-m,label:'未开班',nextName:'上午班 9:00 开始'};
-  return{cur:null,nextMin:1440-m+540,label:'已下班',nextName:'明日 9:00 开班'};
+  for(const s of SHIFTS) if(m>=s.start&&m<s.end) return{cur:s,nextMin:s.end-m,label:s.label};
+  if(m<540) return{cur:null,nextMin:540-m,label:T.notStarted,nextName:T.nextMorning};
+  return{cur:null,nextMin:1440-m+540,label:T.offDuty,nextName:T.nextTomorrow};
 }
-const fmtMin=m=>m>=60?Math.floor(m/60)+' 小时 '+(m%60)+' 分':m+' 分钟';
+const fmtMin=m=>LANG==='zh'?(m>=60?Math.floor(m/60)+' 小时 '+(m%60)+' 分':m+' 分钟'):(m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+' min');
 
 /* 同步番茄钟 */
 function pomoState(now){
   const st=shiftState(now);
-  if(!st.cur||st.cur.name==='午休') return{phase:st.cur?'午休':'非工作时间',remain:st.nextMin*60,frac:0,title:st.cur?'午休中':'当前不在班次内',desc:st.cur?'离开工位吃饭休息，13:30 下午班开始。':'班次为 9:00–12:00、13:30–17:30。也可以提前打卡，先把今天三件事定下来。'};
+  if(!st.cur||st.cur.name==='午休') return{phase:st.cur?T.lunchPhase:T.offPhase,remain:st.nextMin*60,frac:0,title:st.cur?T.lunchTitle:T.offTitle,desc:st.cur?T.lunchDesc:T.offDesc};
   const sec=now.getMinutes()*60+now.getSeconds();
-  if(sec<3000) return{phase:'专注中',remain:3000-sec,frac:sec/3000,title:'专注时段',desc:'全楼层同步专注中。处理手头的事，消息和杂念先放一边。'};
-  return{phase:'休息中',remain:3600-sec,frac:(sec-3000)/600,title:'休息时段',desc:'起身活动、喝水、看窗外。下一个专注时段整点开始。'};
+  if(sec<3000) return{phase:T.focusPhase,remain:3000-sec,frac:sec/3000,title:T.focusTitle,desc:T.focusDesc};
+  return{phase:T.breakPhase,remain:3600-sec,frac:(sec-3000)/600,title:T.breakTitle,desc:T.breakDesc};
 }
 
 /* 今日三件事 */
 const TAGS=['求职','学习','生活'];
 let tasks=store.get('tasks:'+todayKey(),TAGS.map(t=>({tag:t,text:'',done:false})));
 function taskHtml(t,i){
-  return `<div class="task${t.done?' done':''}"><span class="tag">${t.tag}</span>`+
-    `<input type="text" data-i="${i}" value="${t.text.replace(/"/g,'&quot;')}" placeholder="写下今天要做的一件事">`+
+  return `<div class="task${t.done?' done':''}"><span class="tag">${tagLabel(t.tag)}</span>`+
+    `<input type="text" data-i="${i}" value="${t.text.replace(/"/g,'&quot;')}" placeholder="${T.taskPlaceholder}">`+
     `<input type="checkbox" data-i="${i}" ${t.done?'checked':''}></div>`;
 }
 function renderTasks(){
@@ -336,11 +422,11 @@ function streak(){let n=0;const d=new Date();
   return n;}
 function renderAtt(){
   $('attIn').textContent=att.in?pad(new Date(att.in).getHours())+':'+pad(new Date(att.in).getMinutes()):'--:--';
-  $('attStreak').textContent=streak()+' 天';
+  $('attStreak').textContent=T.days(streak());
   const btn=$('clockBtn');
-  if(!att.in){btn.textContent='上班打卡';btn.disabled=false;$('attSub').textContent='尚未打卡';}
-  else if(!att.out){btn.textContent='下班打卡';btn.disabled=false;$('attSub').textContent='在岗中';}
-  else{btn.textContent='今日已下班';btn.disabled=true;$('attSub').textContent='今日考勤已完成';}
+  if(!att.in){btn.textContent=T.clockIn;btn.disabled=false;$('attSub').textContent=T.notClocked;}
+  else if(!att.out){btn.textContent=T.clockOut;btn.disabled=false;$('attSub').textContent=T.onDuty;}
+  else{btn.textContent=T.clockedOut;btn.disabled=true;$('attSub').textContent=T.attDone;}
 }
 $('clockBtn').addEventListener('click',()=>{
   if(!att.in)att.in=Date.now();
@@ -351,14 +437,14 @@ function showSummary(){
   const dur=Math.max(0,Math.round((att.out-att.in)/60000));
   const done=tasks.filter(t=>t.done).length;
   const s=$('summary');s.style.display='block';
-  s.innerHTML=`<b>今日结算</b><br>在岗 ${fmtMin(dur)} · 三件事完成 ${done}/3 · 连续出勤 ${streak()} 天<br>辛苦了，明天 9:00 见。`;
+  s.innerHTML=T.summary(fmtMin(dur),done,streak());
 }
 
 /* 在场 */
 const STATUSES=['专注中','放空中','休息中','马上回来'];
 let myStatus=store.get('status','专注中'),occupants=[],myId=null,room=null,online=false;
 function renderStatusBtns(){
-  $('statusBtns').innerHTML=STATUSES.map(s=>`<button data-s="${s}" class="${s===myStatus?'on':''}">${s}</button>`).join('');
+  $('statusBtns').innerHTML=STATUSES.map(s=>`<button data-s="${s}" class="${s===myStatus?'on':''}">${statusLabel(s)}</button>`).join('');
   document.querySelectorAll('#statusBtns button').forEach(b=>b.addEventListener('click',()=>{
     myStatus=b.dataset.s;store.set('status',myStatus);renderStatusBtns();send({type:'status',status:myStatus});
   }));
@@ -370,15 +456,15 @@ function renderSeats(){
   for(let i=0;i<12;i++){
     const o=bySeat[i];
     if(o){const me=o.id===myId;
-      rows+=`<tr><td><span class="st-dot ${dotClass(o.status)}"></span>${me?'我的工位':'工位 '+(i+1)}</td><td>${o.status||''}</td></tr>`;
-      prows+=`<tr><td><span class="st-dot ${dotClass(o.status)}"></span>${me?'我的工位':'工位 '+(i+1)}</td><td>产品研发部</td><td>${o.status||''}</td></tr>`;
+      rows+=`<tr><td><span class="st-dot ${dotClass(o.status)}"></span>${me?T.myDesk:T.desk(i+1)}</td><td>${statusLabel(o.status||'')}</td></tr>`;
+      prows+=`<tr><td><span class="st-dot ${dotClass(o.status)}"></span>${me?T.myDesk:T.desk(i+1)}</td><td>${T.dept}</td><td>${statusLabel(o.status||'')}</td></tr>`;
     }else{
-      rows+=`<tr><td><span class="st-dot off"></span>工位 ${i+1}</td><td style="color:#9aa7ba">空</td></tr>`;
-      prows+=`<tr><td><span class="st-dot off"></span>工位 ${i+1}</td><td>产品研发部</td><td style="color:#9aa7ba">空</td></tr>`;
+      rows+=`<tr><td><span class="st-dot off"></span>${T.desk(i+1)}</td><td style="color:#9aa7ba">${T.empty}</td></tr>`;
+      prows+=`<tr><td><span class="st-dot off"></span>${T.desk(i+1)}</td><td>${T.dept}</td><td style="color:#9aa7ba">${T.empty}</td></tr>`;
     }
   }
   $('seatRows').innerHTML=rows;$('peopleRows').innerHTML=prows;
-  const txt=online?`真实在场 ${occupants.length} 人（含你）· ${room!==null?'第 '+(room+1)+' 层':'—'}`:'连接中断，正在重连…';
+  const txt=online?T.presence(occupants.length,room):T.reconnecting;
   $('presenceSub').textContent=txt;$('presenceSub2').textContent=txt;
 }
 let ws=null,reconnectTimer=null;
@@ -397,7 +483,7 @@ setInterval(()=>send({type:'ping'}),25000);
 
 /* 专注模式 */
 let focusMode=false;
-function setFocus(v){focusMode=v;$('presenceCol').style.display=v?'none':'';$('focusBtn').textContent=v?'退出专注模式':'专注模式'}
+function setFocus(v){focusMode=v;$('presenceCol').style.display=v?'none':'';$('focusBtn').textContent=v?T.exitFocus:T.focusMode}
 $('focusBtn').addEventListener('click',()=>setFocus(!focusMode));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setFocus(!focusMode)});
 
@@ -408,7 +494,7 @@ function tick(){
   const st=shiftState(now);
   SHIFTS.forEach(s=>$(s.id).classList.toggle('now',!!st.cur&&st.cur.id===s.id));
   const pill=$('shiftPill');pill.textContent=st.label;pill.className='pill'+(st.cur&&st.cur.name!=='午休'?'':' off');
-  $('countdown').innerHTML=st.cur?`距离${st.cur.name==='午休'?'下午班开始':'本班次结束'}还有 <b>${fmtMin(st.nextMin)}</b>`:`${st.nextName}，还有 <b>${fmtMin(st.nextMin)}</b>`;
+  $('countdown').innerHTML=st.cur?`${st.cur.name==='午休'?T.untilAfternoon:T.untilShiftEnd} <b>${fmtMin(st.nextMin)}</b>`:`${st.nextName}${T.untilNext} <b>${fmtMin(st.nextMin)}</b>`;
   const p=pomoState(now);
   $('pomoTime').textContent=pad(Math.floor(p.remain/60))+':'+pad(p.remain%60);
   $('pomoPhase').textContent=p.phase;$('pomoTitle').textContent=p.title;$('pomoDesc').textContent=p.desc;

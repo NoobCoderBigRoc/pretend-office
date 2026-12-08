@@ -18,7 +18,7 @@
   .rail .sp{flex:1}
   .rail .ava{width:34px;height:34px;border-radius:50%;background:#5b8cff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
   /* 二级菜单 */
-  .side{width:208px;background:#fff;border-right:1px solid #e3e8ef;padding:16px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+  .side{display:flex;flex-direction:column;width:208px;background:#fff;border-right:1px solid #e3e8ef;padding:16px 12px;position:sticky;top:0;height:100vh;overflow:auto}
   .side .co{font-weight:700;font-size:15px;padding:2px 8px 2px}
   .side .dept{color:#7a8699;font-size:12px;padding:0 8px 14px;border-bottom:1px solid #eef1f6;margin-bottom:12px}
   .side h4{margin:14px 8px 6px;font-size:12px;color:#9aa7ba;font-weight:600}
@@ -101,6 +101,14 @@
   .mobile-gate h3{margin:0 0 10px;font-size:16px}
   .mobile-gate p{margin:0 0 8px;color:#43536b;line-height:1.6}
   .mobile-gate button{width:100%;margin-top:12px}
+
+  .side .support{margin-top:auto;border-top:1px solid #eef1f6;padding-top:12px}
+  .support-top{display:none;color:#7a8699;font-size:12px;cursor:pointer;white-space:nowrap}
+  @media(max-width:900px){.support-top{display:inline}}
+  .support-modal .box{max-width:360px;text-align:center}
+  .support-modal img{width:220px;max-width:100%;border-radius:8px;margin:6px auto 4px;display:block}
+  .support-modal .pay-label{color:#7a8699;font-size:12px;margin:10px 0 6px}
+  .support-modal a.btn{display:block;text-decoration:none;text-align:center}
 </style>
 </head>
 <body>
@@ -109,6 +117,15 @@
   <p>检测到您正在使用移动设备访问。</p>
   <p>居家办公期间，请使用电脑打开本平台，并保持工位在线。</p>
   <button class="btn primary" id="mobileGateOk">知道了</button>
+</div></div>
+<div class="mobile-gate support-modal" id="supportModal"><div class="box">
+  <h3>建设公司</h3>
+  <p>自愿支持，用于服务器运营和内容制作。不设金额，没有回报，纯靠自愿。</p>
+  <div class="pay-label">支付宝</div>
+  <img src="alipay-qr.jpg" alt="Alipay QR">
+  <div class="pay-label">PayPal</div>
+  <a class="btn primary" href="https://paypal.me/sdp778" target="_blank" rel="noopener">paypal.me/sdp778</a>
+  <button class="btn" id="supportClose">关闭</button>
 </div></div>
 <div class="app">
   <nav class="rail" id="rail">
@@ -138,12 +155,14 @@
     <h4>人事</h4>
     <a data-view="home">考勤打卡</a>
     <a data-view="schedule">请假 / 调休</a>
+    <a class="support" id="supportLink">建设公司</a>
   </aside>
 
   <div class="main">
     <div class="topbar">
       <div class="search">搜索文档、联系人、应用…</div>
       <div style="flex:1"></div>
+      <a class="support-top" id="supportLinkTop">建设公司</a>
       <span class="pill off" id="shiftPill">—</span>
       <div class="clock" id="clock">--:--:--</div>
     </div>
@@ -288,7 +307,8 @@ const EN={
 '系统提示':'System Notice',
 '检测到您正在使用移动设备访问。':'You are accessing this platform from a mobile device.',
 '居家办公期间，请使用电脑打开本平台，并保持工位在线。':'While working from home, please open this platform on a computer and keep your desk online.',
-'知道了':'Got it',
+'知道了':'Got it','建设公司':'Support the Company','关闭':'Close','支付宝':'Alipay',
+'自愿支持，用于服务器运营和内容制作。不设金额，没有回报，纯靠自愿。':'Voluntary support for server operations and content creation. No set amount, no rewards — purely voluntary.',
 '工作台':'Workspace','日程':'Schedule','待办':'To-do','会议':'Meetings','通讯录':'Directory','审批':'Approvals','员':'Me',
 '产品研发部 · 远程办公':'Product R&D · Remote Work','我的工作':'My Work','日程安排':'Schedule','待办事项':'To-dos',
 '组织':'Organization','通讯录 / 工位':'Directory / Desks','审批中心':'Approvals','公告通知':'Announcements','人事':'HR',
@@ -510,6 +530,18 @@ renderTasks();renderAtt();renderStatusBtns();renderSeats();connect();tick();setI
   var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(window.innerWidth<768&&'ontouchstart' in window);
   if(mobile){document.getElementById('mobileGate').classList.add('show');}
   document.getElementById('mobileGateOk').onclick=function(){document.getElementById('mobileGate').classList.remove('show');};
+})();
+</script>
+
+<script>
+(function(){
+  var m=document.getElementById('supportModal');
+  function open(){m.classList.add('show');}
+  function close(){m.classList.remove('show');}
+  document.getElementById('supportLink').onclick=open;
+  document.getElementById('supportLinkTop').onclick=open;
+  document.getElementById('supportClose').onclick=close;
+  m.addEventListener('click',function(e){if(e.target===m)close();});
 })();
 </script>
 </body>

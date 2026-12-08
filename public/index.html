@@ -362,7 +362,7 @@ const T=LANG==='zh'?{
   summary:(dur,done,streak)=>`<b>今日结算</b><br>在岗 ${dur} · 三件事完成 ${done}/3 · 连续出勤 ${streak} 天<br>辛苦了，明天 9:00 见。`,
   myDesk:'我的工位',desk:n=>'工位 '+n,empty:'空',dept:'产品研发部',
   presence:(n,floor)=>`真实在场 ${n} 人（含你）· ${floor!==null?'第 '+(floor+1)+' 层':'—'}`,
-  reconnecting:'连接中断，正在重连…',focusMode:'专注模式',exitFocus:'退出专注模式'
+  reconnecting:'连接中断，正在重连…',replaced:'已在其他标签页打开，此标签页已下线',focusMode:'专注模式',exitFocus:'退出专注模式'
 }:{
   morning:'Morning Shift',lunch:'Lunch Break',afternoon:'Afternoon Shift',notStarted:'Not started',offDuty:'Off duty',
   nextMorning:'Morning shift starts at 9:00',nextTomorrow:'Work starts tomorrow at 9:00',
@@ -378,7 +378,7 @@ const T=LANG==='zh'?{
   summary:(dur,done,streak)=>`<b>Daily wrap-up</b><br>On duty ${dur} · Top 3 done ${done}/3 · Attendance streak ${streak} day(s)<br>Good work — see you tomorrow at 9:00.`,
   myDesk:'My Desk',desk:n=>'Desk '+n,empty:'Empty',dept:'Product R&D',
   presence:(n,floor)=>`${n} people here (including you) · ${floor!==null?'Floor '+(floor+1):'—'}`,
-  reconnecting:'Connection lost, reconnecting…',focusMode:'Focus Mode',exitFocus:'Exit Focus Mode'
+  reconnecting:'Connection lost, reconnecting…',replaced:'Open in another tab — this tab is offline',focusMode:'Focus Mode',exitFocus:'Exit Focus Mode'
 };
 const TAG_EN={'求职':'Job Hunt','学习':'Study','生活':'Life'};
 const STATUS_EN={'专注中':'Focusing','放空中':'Spacing Out','休息中':'On Break','马上回来':'Be Right Back'};
@@ -484,18 +484,26 @@ function renderSeats(){
     }
   }
   $('seatRows').innerHTML=rows;$('peopleRows').innerHTML=prows;
-  const txt=online?T.presence(occupants.length,room):T.reconnecting;
+  const txt=replaced?T.replaced:(online?T.presence(occupants.length,room):T.reconnecting);
   $('presenceSub').textContent=txt;$('presenceSub2').textContent=txt;
 }
-let ws=null,reconnectTimer=null;
+let ws=null,reconnectTimer=null,replaced=false;
+/* 同浏览器多标签去重：持久 clientId，服务端只保留一个在场连接 */
+const clientId=(()=>{try{let v=localStorage.getItem('po:clientId');
+  if(!v){v=(crypto.randomUUID?crypto.randomUUID():'cid-'+Date.now()+'-'+Math.random().toString(36).slice(2));localStorage.setItem('po:clientId',v);}
+  return v;}catch(e){return 'cid-'+Math.random().toString(36).slice(2)}})();
 function send(o){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o))}
 function connect(){
-  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  if(replaced)return;
+  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?cid='+encodeURIComponent(clientId);
   try{ws=new WebSocket(url)}catch(e){schedule();return}
   ws.addEventListener('open',()=>{online=true;send({type:'hello',status:myStatus});renderSeats()});
   ws.addEventListener('message',ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    if(m.type==='replaced'){replaced=true;online=false;clearTimeout(reconnectTimer);try{ws.close()}catch(e){}renderSeats();return;}
     if(m.type==='state'){occupants=m.occupants||[];myId=m.you;room=m.room;renderSeats()}});
-  ws.addEventListener('close',()=>{online=false;renderSeats();schedule()});
+  ws.addEventListener('close',ev=>{online=false;
+    if(ev.code===4001){replaced=true;clearTimeout(reconnectTimer);renderSeats();return;} /* 被新标签顶替：不再重连抢回 */
+    renderSeats();schedule()});
   ws.addEventListener('error',()=>{try{ws.close()}catch(e){}});
 }
 function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,3000)}

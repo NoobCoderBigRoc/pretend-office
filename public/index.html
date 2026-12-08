@@ -94,9 +94,22 @@
   .statusbtns button.on{background:#2456c8;color:#fff;border-color:#2456c8}
   .view{display:none}.view.on{display:block}
   .empty{color:#9aa7ba;padding:24px 0;text-align:center}
+
+  .mobile-gate{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99;align-items:center;justify-content:center;padding:24px}
+  .mobile-gate.show{display:flex}
+  .mobile-gate .box{background:#fff;border-radius:12px;max-width:340px;width:100%;padding:24px;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+  .mobile-gate h3{margin:0 0 10px;font-size:16px}
+  .mobile-gate p{margin:0 0 8px;color:#43536b;line-height:1.6}
+  .mobile-gate button{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
+<div class="mobile-gate" id="mobileGate"><div class="box">
+  <h3>系统提示</h3>
+  <p>检测到您正在使用移动设备访问。</p>
+  <p>居家办公期间，请使用电脑打开本平台，并保持工位在线。</p>
+  <button class="btn primary" id="mobileGateOk">知道了</button>
+</div></div>
 <div class="app">
   <nav class="rail" id="rail">
     <div class="logo">P</div>
@@ -403,6 +416,15 @@ function tick(){
   if(att.in){const mins=Math.max(0,Math.floor(((att.out||Date.now())-att.in)/60000));$('attDur').textContent=Math.floor(mins/60)+':'+pad(mins%60)}
 }
 renderTasks();renderAtt();renderStatusBtns();renderSeats();connect();tick();setInterval(tick,1000);
+</script>
+
+<script>
+(function(){
+  var ua=navigator.userAgent||'';
+  var mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(window.innerWidth<768&&'ontouchstart' in window);
+  if(mobile){document.getElementById('mobileGate').classList.add('show');}
+  document.getElementById('mobileGateOk').onclick=function(){document.getElementById('mobileGate').classList.remove('show');};
+})();
 </script>
 </body>
 </html>

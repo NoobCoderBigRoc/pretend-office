@@ -8,7 +8,11 @@ function check(name, ok, detail = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`);
   if (!ok) failures++;
 }
-const stats = async () => (await fetch(HTTP + "/stats")).json();
+const stats = async () => (await fetch(HTTP + "/stats", {
+  headers: process.env.ADMIN_PASSWORD
+    ? { Authorization: "Basic " + Buffer.from(`admin:${process.env.ADMIN_PASSWORD}`).toString("base64") }
+    : {},
+})).json();
 const run = Math.random().toString(36).slice(2, 10);
 
 class Client {

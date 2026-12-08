@@ -22,6 +22,10 @@ const ACTION_MIN_INTERVAL_MS = 700;
 const SEAT_MIN_INTERVAL_MS = 800;
 const MAX_BAD_MESSAGES = 5;
 
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -36,11 +40,41 @@ export default {
       if (request.headers.get("Upgrade") !== "websocket") {
         return new Response("expected websocket", { status: 426 });
       }
+      // 同浏览器多标签去重：前端带持久 clientId（cid），服务端只保留一个在场连接。
+      // 登记表只存 cid 的 SHA-256 哈希，不存原始标识。
+      const cidRaw = url.searchParams.get("cid") || "";
+      const cid = /^[A-Za-z0-9-]{8,64}$/.test(cidRaw) ? await sha256Hex(cidRaw) : null;
+      let visit = true; // 是否算一次新到访（同浏览器同日只算一次）
+      const statsStub = env.STATS.get(env.STATS.idFromName("global"));
+      if (cid) {
+        try {
+          const look = await (await statsStub.fetch("https://stats/lookup", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ cid }),
+          })).json();
+          visit = !look.seenToday;
+          if (Number.isInteger(look.room) && look.room >= 0) {
+            // 顶替旧连接（可能在别的房间）；旧标签收到 4001 后停止重连
+            const oldStub = env.OFFICE_ROOM.get(env.OFFICE_ROOM.idFromName(`room-${look.room}`));
+            await oldStub.fetch(`https://room/evict?cid=${cid}`).catch(() => {});
+          }
+        } catch {}
+      }
       // 满员自动分到新房间：依次尝试 room-0, room-1, ...
       for (let room = 0; room < MAX_ROOMS_TO_TRY; room++) {
         const stub = env.OFFICE_ROOM.get(env.OFFICE_ROOM.idFromName(`room-${room}`));
-        const res = await stub.fetch(new Request(`https://room/join?room=${room}`, request));
-        if (res.status !== 409) return res; // 101 升级成功，或其它错误直接返回
+        const joinUrl = `https://room/join?room=${room}` + (cid ? `&cid=${cid}&visit=${visit ? 1 : 0}` : "");
+        const res = await stub.fetch(new Request(joinUrl, request));
+        if (res.status !== 409) {
+          if (res.status === 101 && cid) {
+            // 登记 cid 当前所在房间，供下次顶替定位
+            await statsStub.fetch("https://stats/register", {
+              method: "POST", headers: { "content-type": "application/json" },
+              body: JSON.stringify({ cid, room }),
+            }).catch(() => {});
+          }
+          return res; // 101 升级成功，或其它错误直接返回
+        }
       }
       return new Response("all rooms full", { status: 503 });
     }
@@ -81,7 +115,9 @@ export class OfficeRoom extends DurableObject {
       room,
       capacity: CAPACITY,
       you: youId,
-      occupants: this.occupants().filter((o) => o.id !== excludeId).map((o) => ({
+      // 同 cid 只展示最新连接（旧连接关闭事件未到时也不重复计数）
+      occupants: [...new Map(this.occupants().filter((o) => o.id !== excludeId)
+        .map((o) => [o.cid || o.id, o])).values()].map((o) => ({
         id: o.id,
         seat: o.seat,
         shirt: o.shirt,
@@ -91,6 +127,12 @@ export class OfficeRoom extends DurableObject {
         status: o.status,
       })),
     };
+  }
+
+  // 顶替旧连接：先发 replaced 消息（旧标签据此下线且不再重连），再关连接
+  replaceSocket(ws) {
+    try { ws.send(JSON.stringify({ type: "replaced" })); } catch {}
+    try { ws.close(4001, "replaced by another tab"); } catch {}
   }
 
   broadcastState(room, excludeId = null) {
@@ -129,7 +171,27 @@ export class OfficeRoom extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     const room = Number(url.searchParams.get("room") ?? 0);
-    const current = this.occupants();
+    if (url.pathname === "/evict") {
+      // 顶替同 cid 的旧连接（4001 = 已在其他标签页打开，前端不再重连）
+      const cid = url.searchParams.get("cid");
+      let evicted = 0;
+      for (const o of this.occupants()) {
+        if (cid && o.cid === cid) {
+          this.replaceSocket(o.ws); evicted++;
+        }
+      }
+      return Response.json({ evicted });
+    }
+    const cid = url.searchParams.get("cid") || null;
+    const visit = url.searchParams.get("visit") !== "0";
+    // 同房间兜底去重（登记表未命中时）：先顶替旧连接再查容量，
+    // 保证满员房间里自己的旧连接不挡新标签进入。
+    if (cid) {
+      for (const o of this.occupants()) {
+        if (o.cid === cid) this.replaceSocket(o.ws);
+      }
+    }
+    const current = this.occupants().filter((o) => !cid || o.cid !== cid);
     if (current.length >= CAPACITY) {
       return new Response("room full", { status: 409 });
     }
@@ -141,6 +203,7 @@ export class OfficeRoom extends DurableObject {
     const [client, server] = Object.values(pair);
     const attachment = {
       id: crypto.randomUUID(),
+      cid,
       room,
       seat,
       shirt: pick(SHIRTS),
@@ -164,7 +227,7 @@ export class OfficeRoom extends DurableObject {
     // 先给自己一份状态，再广播给全房
     server.send(JSON.stringify(this.publicState(room, attachment.id)));
     this.broadcastState(room);
-    this.reportStats(room, this.occupants().length, true);
+    this.reportStats(room, this.occupants().filter((o) => !cid || o.cid !== cid || o.id === attachment.id).length, visit);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -289,6 +352,10 @@ export class StatsRoom extends DurableObject {
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)"
     );
+    // 多标签去重登记：cid 哈希 -> 当前房间 + 最近到访日（不存原始标识/IP）
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS clients (cid TEXT PRIMARY KEY, room INTEGER NOT NULL, day TEXT NOT NULL, updated INTEGER NOT NULL)"
+    );
   }
 
   today() {
@@ -338,6 +405,23 @@ export class StatsRoom extends DurableObject {
         sql.exec(
           "INSERT INTO meta(key, value) VALUES('peak_online', ?) ON CONFLICT(key) DO UPDATE SET value = MAX(value, excluded.value)",
           online
+        );
+      }
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/lookup" && request.method === "POST") {
+      const { cid } = await request.json();
+      const row = typeof cid === "string"
+        ? [...sql.exec("SELECT room, day FROM clients WHERE cid = ?", cid)][0]
+        : null;
+      return Response.json({ room: row ? row.room : null, seenToday: !!row && row.day === this.today() });
+    }
+    if (url.pathname === "/register" && request.method === "POST") {
+      const { cid, room } = await request.json();
+      if (typeof cid === "string" && Number.isInteger(room)) {
+        sql.exec(
+          "INSERT INTO clients(cid, room, day, updated) VALUES(?, ?, ?, ?) ON CONFLICT(cid) DO UPDATE SET room = excluded.room, day = excluded.day, updated = excluded.updated",
+          cid, room, this.today(), Date.now()
         );
       }
       return Response.json({ ok: true });

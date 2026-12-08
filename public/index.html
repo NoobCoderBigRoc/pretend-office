@@ -4,136 +4,254 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>今日工位 · 远程工作台</title>
+<title>企业协作平台 · 工作台</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f5f8;color:#1f2733}
-  header{background:#fff;border-bottom:1px solid #e3e8ef;padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
-  .logo{width:34px;height:34px;border-radius:8px;background:#2456c8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-  .brand{font-size:18px;font-weight:700}
-  .brand small{display:block;font-size:12px;color:#7a8699;font-weight:400}
-  .spacer{flex:1}
-  .clock{font-variant-numeric:tabular-nums;color:#43536b;font-size:15px}
-  .pill{padding:5px 12px;border-radius:999px;font-size:13px;background:#eef3ff;color:#2456c8;font-weight:600}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef1f6;color:#1f2733;font-size:14px}
+  .app{display:flex;min-height:100vh}
+  /* 一级图标栏（飞书/钉钉式） */
+  .rail{width:64px;background:#1b2a4a;color:#c7d3ea;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px;position:sticky;top:0;height:100vh}
+  .rail .logo{width:38px;height:38px;border-radius:9px;background:#2f6bff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:14px}
+  .rail button{width:52px;padding:7px 0;background:none;border:none;color:#c7d3ea;font-size:11px;cursor:pointer;border-radius:8px;line-height:1.5}
+  .rail button .ic{display:block;font-size:17px}
+  .rail button.on{background:rgba(255,255,255,.14);color:#fff}
+  .rail .sp{flex:1}
+  .rail .ava{width:34px;height:34px;border-radius:50%;background:#5b8cff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+  /* 二级菜单 */
+  .side{width:208px;background:#fff;border-right:1px solid #e3e8ef;padding:16px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+  .side .co{font-weight:700;font-size:15px;padding:2px 8px 2px}
+  .side .dept{color:#7a8699;font-size:12px;padding:0 8px 14px;border-bottom:1px solid #eef1f6;margin-bottom:12px}
+  .side h4{margin:14px 8px 6px;font-size:12px;color:#9aa7ba;font-weight:600}
+  .side a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:7px;color:#34435c;text-decoration:none;cursor:pointer}
+  .side a:hover{background:#f2f6ff}
+  .side a.on{background:#eaf1ff;color:#2456c8;font-weight:600}
+  .side .badge{background:#e5484d;color:#fff;border-radius:999px;font-size:11px;padding:0 6px;line-height:17px}
+  @media(max-width:900px){.side{display:none}}
+  /* 主区 */
+  .main{flex:1;min-width:0}
+  .topbar{background:#fff;border-bottom:1px solid #e3e8ef;padding:10px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
+  .search{flex:1;max-width:460px;background:#f2f4f8;border:1px solid #e3e8ef;border-radius:8px;padding:8px 14px;color:#9aa7ba}
+  .topbar .clock{font-variant-numeric:tabular-nums;color:#43536b}
+  .pill{padding:4px 12px;border-radius:999px;font-size:12px;background:#eef3ff;color:#2456c8;font-weight:600}
   .pill.off{background:#f1f3f6;color:#7a8699}
-  main{max-width:1180px;margin:24px auto;padding:0 20px 40px;display:grid;grid-template-columns:1fr 360px;gap:20px}
-  @media(max-width:900px){main{grid-template-columns:1fr}}
-  .card{background:#fff;border:1px solid #e3e8ef;border-radius:14px;padding:22px;margin-bottom:20px}
-  .card h2{margin:0 0 4px;font-size:16px}
-  .sub{color:#7a8699;font-size:13px;margin-bottom:16px}
-  .shift{display:flex;gap:12px;flex-wrap:wrap}
-  .shift .seg{flex:1;min-width:150px;border:1px solid #e3e8ef;border-radius:10px;padding:14px}
-  .shift .seg.now{border-color:#2456c8;background:#f5f8ff}
-  .seg .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-  .seg .n{color:#7a8699;font-size:13px;margin-top:2px}
-  .countdown{margin-top:14px;font-size:14px;color:#43536b}
-  .countdown b{color:#2456c8;font-variant-numeric:tabular-nums}
-  .pomo{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
-  .ring{width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:conic-gradient(#2456c8 var(--p,0%),#e8edf5 0)}
-  .ring .inner{width:108px;height:108px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .ring .time{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
-  .ring .phase{font-size:12px;color:#7a8699}
-  .pomo .info{flex:1;min-width:220px}
-  .pomo .info .big{font-size:18px;font-weight:700;margin-bottom:6px}
-  .pomo .info p{margin:0;color:#7a8699;font-size:13px;line-height:1.6}
-  .task{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f6}
+  .content{padding:20px 24px 40px;max-width:1240px;margin:0 auto}
+  .crumb{color:#9aa7ba;font-size:12px;margin-bottom:6px}
+  h1{font-size:20px;margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid #e3e8ef;border-radius:10px;padding:18px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 .more{font-size:12px;color:#2456c8;font-weight:400;cursor:pointer}
+  .sub{color:#7a8699;font-size:12px;margin-bottom:14px}
+  .shift{display:flex;gap:10px;flex-wrap:wrap}
+  .seg{flex:1;min-width:140px;border:1px solid #e3e8ef;border-radius:8px;padding:12px}
+  .seg.now{border-color:#2456c8;background:#f5f8ff}
+  .seg .t{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .seg .n{color:#7a8699;font-size:12px}
+  .countdown{margin-top:12px;color:#43536b}
+  .countdown b{color:#2456c8}
+  .pomo{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .ring{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#2456c8 var(--p,0%),#e8edf5 0)}
+  .ring .inner{width:98px;height:98px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .time{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ring .phase{font-size:11px;color:#7a8699}
+  .task{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eef1f6}
   .task:last-child{border-bottom:none}
-  .task .tag{font-size:12px;padding:3px 8px;border-radius:6px;background:#eef3ff;color:#2456c8;white-space:nowrap}
-  .task input[type=text]{flex:1;border:none;outline:none;font-size:15px;padding:6px 2px;background:transparent;color:#1f2733}
+  .tag{font-size:11px;padding:2px 8px;border-radius:5px;background:#eef3ff;color:#2456c8;white-space:nowrap}
+  .task input[type=text]{flex:1;border:none;outline:none;font-size:14px;background:transparent;color:#1f2733}
   .task input[type=text]::placeholder{color:#b3bdcc}
   .task.done input[type=text]{text-decoration:line-through;color:#9aa7ba}
-  .task input[type=checkbox]{width:18px;height:18px;accent-color:#2456c8}
-  button{font:inherit;cursor:pointer;border-radius:9px;padding:10px 18px;border:1px solid #d5dde8;background:#fff;color:#1f2733}
+  .task input[type=checkbox]{width:17px;height:17px;accent-color:#2456c8}
+  button.btn{font:inherit;cursor:pointer;border-radius:8px;padding:9px 18px;border:1px solid #d5dde8;background:#fff}
   button.primary{background:#2456c8;border-color:#2456c8;color:#fff;font-weight:600}
   button:disabled{opacity:.5;cursor:default}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .attendance{display:flex;gap:28px;flex-wrap:wrap}
-  .attendance .num{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .attendance{display:flex;gap:30px;flex-wrap:wrap}
+  .attendance .num{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
   .attendance .lab{font-size:12px;color:#7a8699}
-  .seats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .seat{border:1px solid #e3e8ef;border-radius:10px;padding:12px 8px;text-align:center;min-height:86px}
-  .seat .ava{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;background:#c3ccd9}
-  .seat .who{font-size:12px;color:#43536b}
-  .seat .st{font-size:11px;color:#7a8699;margin-top:2px}
-  .seat.empty{opacity:.45}
-  .seat.me{border-color:#2456c8;background:#f5f8ff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{ text-align:left;color:#7a8699;font-weight:600;padding:8px 6px;border-bottom:1px solid #e3e8ef}
+  td{padding:9px 6px;border-bottom:1px solid #eef1f6;color:#34435c}
+  .st-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#31b26b;margin-right:6px}
+  .st-dot.busy{background:#e5a13c}.st-dot.off{background:#c3ccd9}
+  .notice{padding:10px 0;border-bottom:1px solid #eef1f6}
+  .notice:last-child{border-bottom:none}
+  .notice .d{color:#9aa7ba;font-size:12px}
+  .summary{display:none;background:#f5f8ff;border:1px solid #cfdefc;border-radius:8px;padding:14px;margin-top:14px;line-height:1.8}
   .statusbtns{display:flex;gap:8px;flex-wrap:wrap}
-  .statusbtns button{padding:7px 14px;font-size:13px}
+  .statusbtns button{padding:6px 14px;font-size:13px;border-radius:8px;border:1px solid #d5dde8;background:#fff;cursor:pointer}
   .statusbtns button.on{background:#2456c8;color:#fff;border-color:#2456c8}
-  .summary{display:none;background:#f5f8ff;border:1px solid #cfdefc;border-radius:10px;padding:16px;margin-top:14px;font-size:14px;line-height:1.8}
-  footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;color:#9aa7ba;font-size:12px}
+  .view{display:none}.view.on{display:block}
+  .empty{color:#9aa7ba;padding:24px 0;text-align:center}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">工</div>
-  <div class="brand">今日工位<small>远程工作台</small></div>
-  <div class="spacer"></div>
-  <span class="pill off" id="shiftPill">—</span>
-  <div class="clock" id="clock">--:--:--</div>
-</header>
+<div class="app">
+  <nav class="rail" id="rail">
+    <div class="logo">云</div>
+    <button data-view="home" class="on"><span class="ic">▦</span>工作台</button>
+    <button data-view="schedule"><span class="ic">▤</span>日程</button>
+    <button data-view="todo"><span class="ic">☑</span>待办</button>
+    <button data-view="meeting"><span class="ic">▣</span>会议</button>
+    <button data-view="people"><span class="ic">◎</span>通讯录</button>
+    <button data-view="approval"><span class="ic">▧</span>审批</button>
+    <div class="sp"></div>
+    <div class="ava">员</div>
+  </nav>
 
-<main>
-  <div>
-    <section class="card">
-      <h2>今日班次</h2>
-      <div class="sub">工作日 9:00–17:30 · 午休 12:00–13:30</div>
-      <div class="shift">
-        <div class="seg" id="segAM"><div class="t">09:00–12:00</div><div class="n">上午班</div></div>
-        <div class="seg" id="segLunch"><div class="t">12:00–13:30</div><div class="n">午休</div></div>
-        <div class="seg" id="segPM"><div class="t">13:30–17:30</div><div class="n">下午班</div></div>
-      </div>
-      <div class="countdown" id="countdown"></div>
-    </section>
-
-    <section class="card">
-      <h2>全楼层同步专注</h2>
-      <div class="sub">所有工位同一时钟：每小时专注 50 分钟，休息 10 分钟</div>
-      <div class="pomo">
-        <div class="ring" id="ring"><div class="inner"><div class="time" id="pomoTime">--:--</div><div class="phase" id="pomoPhase">—</div></div></div>
-        <div class="info">
-          <div class="big" id="pomoTitle">—</div>
-          <p id="pomoDesc">专注时段内处理手头的事；休息时段起身活动、喝水、看窗外。节奏由楼层统一，不用自己掐表。</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>今日三件事</h2>
-      <div class="sub">晨会定下三件事，下班前逐项确认</div>
-      <div id="tasks"></div>
-    </section>
-
-    <section class="card">
-      <h2>考勤</h2>
-      <div class="sub" id="attSub">尚未打卡</div>
-      <div class="attendance">
-        <div><div class="num" id="attIn">--:--</div><div class="lab">上班打卡</div></div>
-        <div><div class="num" id="attDur">0:00</div><div class="lab">今日在岗</div></div>
-        <div><div class="num" id="attStreak">0 天</div><div class="lab">连续出勤</div></div>
-      </div>
-      <div class="row" style="margin-top:18px">
-        <button class="primary" id="clockBtn">上班打卡</button>
-        <button id="focusBtn">专注模式</button>
-      </div>
-      <div class="summary" id="summary"></div>
-    </section>
-  </div>
-
-  <aside id="presenceCol">
-    <section class="card">
-      <h2>本层工位</h2>
-      <div class="sub" id="presenceSub">正在连接…</div>
-      <div class="seats" id="seats"></div>
-    </section>
-    <section class="card">
-      <h2>我的状态</h2>
-      <div class="sub">状态会同步到你的工位牌</div>
-      <div class="statusbtns" id="statusBtns"></div>
-    </section>
+  <aside class="side">
+    <div class="co">云启科技</div>
+    <div class="dept">产品研发部 · 远程办公</div>
+    <h4>我的工作</h4>
+    <a data-view="home" class="on">工作台</a>
+    <a data-view="schedule">日程安排</a>
+    <a data-view="todo">待办事项 <span class="badge" id="todoBadge">3</span></a>
+    <a data-view="meeting">会议</a>
+    <h4>组织</h4>
+    <a data-view="people">通讯录 / 工位</a>
+    <a data-view="approval">审批中心</a>
+    <a data-view="notice">公告通知</a>
+    <h4>人事</h4>
+    <a data-view="home">考勤打卡</a>
+    <a data-view="schedule">请假 / 调休</a>
   </aside>
-</main>
-<footer>今日工位 · 安静办公，不用聊天。按 Esc 可切换专注模式。</footer>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="search">搜索文档、联系人、应用…</div>
+      <div style="flex:1"></div>
+      <span class="pill off" id="shiftPill">—</span>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <div class="content">
+      <!-- 工作台 -->
+      <section class="view on" id="view-home">
+        <div class="crumb">首页 / 工作台</div>
+        <h1>工作台</h1>
+        <div class="grid">
+          <div>
+            <div class="card">
+              <h2>今日班次</h2>
+              <div class="sub">工作日 9:00–17:30 · 午休 12:00–13:30</div>
+              <div class="shift">
+                <div class="seg" id="segAM"><div class="t">09:00–12:00</div><div class="n">上午班</div></div>
+                <div class="seg" id="segLunch"><div class="t">12:00–13:30</div><div class="n">午休</div></div>
+                <div class="seg" id="segPM"><div class="t">13:30–17:30</div><div class="n">下午班</div></div>
+              </div>
+              <div class="countdown" id="countdown"></div>
+            </div>
+            <div class="card">
+              <h2>全楼层同步专注</h2>
+              <div class="sub">所有工位同一时钟：每小时专注 50 分钟，休息 10 分钟</div>
+              <div class="pomo">
+                <div class="ring" id="ring"><div class="inner"><div class="time" id="pomoTime">--:--</div><div class="phase" id="pomoPhase">—</div></div></div>
+                <div style="flex:1;min-width:220px">
+                  <div style="font-size:16px;font-weight:700;margin-bottom:6px" id="pomoTitle">—</div>
+                  <p style="margin:0;color:#7a8699;line-height:1.6" id="pomoDesc"></p>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h2>今日三件事 <span class="more" data-view="todo">全部待办</span></h2>
+              <div class="sub">晨会定下三件事，下班前逐项确认</div>
+              <div id="tasks"></div>
+            </div>
+            <div class="card">
+              <h2>考勤</h2>
+              <div class="sub" id="attSub">尚未打卡</div>
+              <div class="attendance">
+                <div><div class="num" id="attIn">--:--</div><div class="lab">上班打卡</div></div>
+                <div><div class="num" id="attDur">0:00</div><div class="lab">今日在岗</div></div>
+                <div><div class="num" id="attStreak">0 天</div><div class="lab">连续出勤</div></div>
+              </div>
+              <div style="margin-top:16px;display:flex;gap:10px">
+                <button class="btn primary" id="clockBtn">上班打卡</button>
+                <button class="btn" id="focusBtn">专注模式</button>
+              </div>
+              <div class="summary" id="summary"></div>
+            </div>
+          </div>
+          <div id="presenceCol">
+            <div class="card">
+              <h2>本层工位 <span class="more" data-view="people">通讯录</span></h2>
+              <div class="sub" id="presenceSub">正在连接…</div>
+              <table><thead><tr><th>工位</th><th>状态</th></tr></thead><tbody id="seatRows"></tbody></table>
+            </div>
+            <div class="card">
+              <h2>公告通知</h2>
+              <div class="notice">远程办公规范更新：专注时段请保持状态牌准确<div class="d">行政部 · 今天</div></div>
+              <div class="notice">本周五 16:00 全员同步会，请提前安排工作<div class="d">产品研发部 · 昨天</div></div>
+              <div class="notice">午休时间 12:00–13:30，工位区保持安静<div class="d">行政部 · 周一</div></div>
+            </div>
+            <div class="card">
+              <h2>我的状态</h2>
+              <div class="sub">状态会同步到你的工位牌</div>
+              <div class="statusbtns" id="statusBtns"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 日程 -->
+      <section class="view" id="view-schedule">
+        <div class="crumb">首页 / 日程安排</div><h1>日程安排</h1>
+        <div class="card"><table>
+          <thead><tr><th>时间</th><th>事项</th><th>类型</th></tr></thead>
+          <tbody>
+            <tr><td>09:00–09:15</td><td>晨会：确认今日三件事</td><td>例会</td></tr>
+            <tr><td>09:15–12:00</td><td>上午班专注时段</td><td>工作</td></tr>
+            <tr><td>12:00–13:30</td><td>午休</td><td>休息</td></tr>
+            <tr><td>13:30–17:15</td><td>下午班专注时段</td><td>工作</td></tr>
+            <tr><td>17:15–17:30</td><td>日结：确认三件事完成情况</td><td>例会</td></tr>
+          </tbody></table></div>
+      </section>
+
+      <!-- 待办 -->
+      <section class="view" id="view-todo">
+        <div class="crumb">首页 / 待办事项</div><h1>待办事项</h1>
+        <div class="card"><div class="sub">与工作台「今日三件事」同步</div><div id="tasks2"></div></div>
+      </section>
+
+      <!-- 会议 -->
+      <section class="view" id="view-meeting">
+        <div class="crumb">首页 / 会议</div><h1>会议</h1>
+        <div class="card"><table>
+          <thead><tr><th>会议</th><th>时间</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>晨会</td><td>每天 09:00</td><td>例行</td></tr>
+            <tr><td>全员同步会</td><td>周五 16:00</td><td>已排期</td></tr>
+            <tr><td>日结</td><td>每天 17:15</td><td>例行</td></tr>
+          </tbody></table>
+          <div class="sub" style="margin-top:12px">会议以状态同步为主，无需开麦。</div></div>
+      </section>
+
+      <!-- 通讯录 -->
+      <section class="view" id="view-people">
+        <div class="crumb">组织 / 通讯录</div><h1>通讯录 / 工位</h1>
+        <div class="card">
+          <div class="sub" id="presenceSub2">正在连接…</div>
+          <table><thead><tr><th>工位</th><th>部门</th><th>状态</th></tr></thead><tbody id="peopleRows"></tbody></table>
+        </div>
+      </section>
+
+      <!-- 审批 -->
+      <section class="view" id="view-approval">
+        <div class="crumb">组织 / 审批中心</div><h1>审批中心</h1>
+        <div class="card"><div class="empty">暂无待审批事项</div></div>
+      </section>
+
+      <!-- 公告 -->
+      <section class="view" id="view-notice">
+        <div class="crumb">组织 / 公告通知</div><h1>公告通知</h1>
+        <div class="card">
+          <div class="notice">远程办公规范更新：专注时段请保持状态牌准确<div class="d">行政部 · 今天</div></div>
+          <div class="notice">本周五 16:00 全员同步会，请提前安排工作<div class="d">产品研发部 · 昨天</div></div>
+          <div class="notice">午休时间 12:00–13:30，工位区保持安静<div class="d">行政部 · 周一</div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -141,48 +259,56 @@ const pad=n=>String(n).padStart(2,'0');
 const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const store={get(k,d){try{const v=localStorage.getItem('desk:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('desk:'+k,JSON.stringify(v))}catch(e){}}};
 
-/* ---------- 班次 ---------- */
-const SHIFTS=[{id:'segAM',name:'上午班',start:9*60,end:12*60},{id:'segLunch',name:'午休',start:12*60,end:13*60+30},{id:'segPM',name:'下午班',start:13*60+30,end:17*60+30}];
+/* 视图切换 */
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='view-'+v));
+  document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  document.querySelectorAll('.side a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));
+}
+document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>showView(el.dataset.view)));
+
+/* 班次 */
+const SHIFTS=[{id:'segAM',name:'上午班',start:540,end:720},{id:'segLunch',name:'午休',start:720,end:810},{id:'segPM',name:'下午班',start:810,end:1050}];
 function shiftState(now){
   const m=now.getHours()*60+now.getMinutes();
   for(const s of SHIFTS) if(m>=s.start&&m<s.end) return{cur:s,nextMin:s.end-m,label:s.name};
-  if(m<9*60) return{cur:null,nextMin:9*60-m,label:'未开班',nextName:'上午班 9:00 开始'};
-  return{cur:null,nextMin:(24*60-m)+9*60,label:'已下班',nextName:'明日 9:00 开班'};
+  if(m<540) return{cur:null,nextMin:540-m,label:'未开班',nextName:'上午班 9:00 开始'};
+  return{cur:null,nextMin:1440-m+540,label:'已下班',nextName:'明日 9:00 开班'};
 }
-function fmtMin(m){return m>=60?Math.floor(m/60)+' 小时 '+(m%60)+' 分':m+' 分钟'}
+const fmtMin=m=>m>=60?Math.floor(m/60)+' 小时 '+(m%60)+' 分':m+' 分钟';
 
-/* ---------- 同步番茄钟：整点对齐 50/10 ---------- */
+/* 同步番茄钟 */
 function pomoState(now){
   const st=shiftState(now);
   if(!st.cur||st.cur.name==='午休') return{phase:st.cur?'午休':'非工作时间',remain:st.nextMin*60,frac:0,title:st.cur?'午休中':'当前不在班次内',desc:st.cur?'离开工位吃饭休息，13:30 下午班开始。':'班次为 9:00–12:00、13:30–17:30。也可以提前打卡，先把今天三件事定下来。'};
   const sec=now.getMinutes()*60+now.getSeconds();
-  if(sec<50*60) return{phase:'专注中',remain:50*60-sec,frac:sec/(50*60),title:'专注时段',desc:'全楼层同步专注中。处理手头的事，消息和杂念先放一边。'};
-  return{phase:'休息中',remain:3600-sec,frac:(sec-50*60)/600,title:'休息时段',desc:'起身活动、喝水、看窗外。下一个专注时段整点开始。'};
+  if(sec<3000) return{phase:'专注中',remain:3000-sec,frac:sec/3000,title:'专注时段',desc:'全楼层同步专注中。处理手头的事，消息和杂念先放一边。'};
+  return{phase:'休息中',remain:3600-sec,frac:(sec-3000)/600,title:'休息时段',desc:'起身活动、喝水、看窗外。下一个专注时段整点开始。'};
 }
 
-/* ---------- 今日三件事 ---------- */
+/* 今日三件事 */
 const TAGS=['求职','学习','生活'];
 let tasks=store.get('tasks:'+todayKey(),TAGS.map(t=>({tag:t,text:'',done:false})));
-function renderTasks(){
-  $('tasks').innerHTML=tasks.map((t,i)=>
-    `<div class="task${t.done?' done':''}"><span class="tag">${t.tag}</span>`+
+function taskHtml(t,i){
+  return `<div class="task${t.done?' done':''}"><span class="tag">${t.tag}</span>`+
     `<input type="text" data-i="${i}" value="${t.text.replace(/"/g,'&quot;')}" placeholder="写下今天要做的一件事">`+
-    `<input type="checkbox" data-i="${i}" ${t.done?'checked':''}></div>`).join('');
-  document.querySelectorAll('#tasks input[type=text]').forEach(el=>el.addEventListener('input',()=>{tasks[el.dataset.i].text=el.value;saveTasks()}));
-  document.querySelectorAll('#tasks input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>{tasks[el.dataset.i].done=el.checked;saveTasks();renderTasks()}));
+    `<input type="checkbox" data-i="${i}" ${t.done?'checked':''}></div>`;
+}
+function renderTasks(){
+  $('tasks').innerHTML=tasks.map(taskHtml).join('');
+  $('tasks2').innerHTML=tasks.map(taskHtml).join('');
+  $('todoBadge').textContent=tasks.filter(t=>!t.done).length;
+  document.querySelectorAll('.task input[type=text]').forEach(el=>el.addEventListener('input',()=>{tasks[el.dataset.i].text=el.value;saveTasks()}));
+  document.querySelectorAll('.task input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>{tasks[el.dataset.i].done=el.checked;saveTasks();renderTasks()}));
 }
 function saveTasks(){store.set('tasks:'+todayKey(),tasks)}
 
-/* ---------- 考勤 ---------- */
+/* 考勤 */
 let att=store.get('att:'+todayKey(),{in:null,out:null});
-function streak(){
-  let n=0;const d=new Date();
+function streak(){let n=0;const d=new Date();
   for(let i=0;i<365;i++){const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-    const a=store.get('att:'+k,null);
-    if(a&&a.in)n++;else if(i>0)break;
-    d.setDate(d.getDate()-1);}
-  return n;
-}
+    const a=store.get('att:'+k,null);if(a&&a.in)n++;else if(i>0)break;d.setDate(d.getDate()-1);}
+  return n;}
 function renderAtt(){
   $('attIn').textContent=att.in?pad(new Date(att.in).getHours())+':'+pad(new Date(att.in).getMinutes()):'--:--';
   $('attStreak').textContent=streak()+' 天';
@@ -192,7 +318,7 @@ function renderAtt(){
   else{btn.textContent='今日已下班';btn.disabled=true;$('attSub').textContent='今日考勤已完成';}
 }
 $('clockBtn').addEventListener('click',()=>{
-  if(!att.in){att.in=Date.now();}
+  if(!att.in)att.in=Date.now();
   else if(!att.out){att.out=Date.now();showSummary();}
   store.set('att:'+todayKey(),att);renderAtt();
 });
@@ -203,7 +329,7 @@ function showSummary(){
   s.innerHTML=`<b>今日结算</b><br>在岗 ${fmtMin(dur)} · 三件事完成 ${done}/3 · 连续出勤 ${streak()} 天<br>辛苦了，明天 9:00 见。`;
 }
 
-/* ---------- 在场（真实多人，零聊天） ---------- */
+/* 在场 */
 const STATUSES=['专注中','放空中','休息中','马上回来'];
 let myStatus=store.get('status','专注中'),occupants=[],myId=null,room=null,online=false;
 function renderStatusBtns(){
@@ -212,17 +338,23 @@ function renderStatusBtns(){
     myStatus=b.dataset.s;store.set('status',myStatus);renderStatusBtns();send({type:'status',status:myStatus});
   }));
 }
+function dotClass(st){return st==='专注中'?'':(st==='休息中'||st==='马上回来')?'busy':'off'}
 function renderSeats(){
   const bySeat={};occupants.forEach(o=>bySeat[o.seat]=o);
-  let html='';
+  let rows='',prows='';
   for(let i=0;i<12;i++){
     const o=bySeat[i];
     if(o){const me=o.id===myId;
-      html+=`<div class="seat${me?' me':''}"><div class="ava" style="background:${o.shirt||'#2456c8'}">${me?'我':'同'}</div><div class="who">${me?'我的工位':'工位 '+(i+1)}</div><div class="st">${o.status||''}</div></div>`;
-    }else html+=`<div class="seat empty"><div class="ava">空</div><div class="who">工位 ${i+1}</div><div class="st">—</div></div>`;
+      rows+=`<tr><td><span class="st-dot ${dotClass(o.status)}"></span>${me?'我的工位':'工位 '+(i+1)}</td><td>${o.status||''}</td></tr>`;
+      prows+=`<tr><td><span class="st-dot ${dotClass(o.status)}"></span>${me?'我的工位':'工位 '+(i+1)}</td><td>产品研发部</td><td>${o.status||''}</td></tr>`;
+    }else{
+      rows+=`<tr><td><span class="st-dot off"></span>工位 ${i+1}</td><td style="color:#9aa7ba">空</td></tr>`;
+      prows+=`<tr><td><span class="st-dot off"></span>工位 ${i+1}</td><td>产品研发部</td><td style="color:#9aa7ba">空</td></tr>`;
+    }
   }
-  $('seats').innerHTML=html;
-  $('presenceSub').textContent=online?`真实在场 ${occupants.length} 人（含你）· ${room!==null?'第 '+(room+1)+' 层':'—'}`:'连接中断，正在重连…';
+  $('seatRows').innerHTML=rows;$('peopleRows').innerHTML=prows;
+  const txt=online?`真实在场 ${occupants.length} 人（含你）· ${room!==null?'第 '+(room+1)+' 层':'—'}`:'连接中断，正在重连…';
+  $('presenceSub').textContent=txt;$('presenceSub2').textContent=txt;
 }
 let ws=null,reconnectTimer=null;
 function send(o){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o))}
@@ -230,23 +362,21 @@ function connect(){
   const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
   try{ws=new WebSocket(url)}catch(e){schedule();return}
   ws.addEventListener('open',()=>{online=true;send({type:'hello',status:myStatus});renderSeats()});
-  ws.addEventListener('message',ev=>{
-    let m;try{m=JSON.parse(ev.data)}catch(e){return}
-    if(m.type==='state'){occupants=m.occupants||[];myId=m.you;room=m.room;renderSeats()}
-  });
+  ws.addEventListener('message',ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    if(m.type==='state'){occupants=m.occupants||[];myId=m.you;room=m.room;renderSeats()}});
   ws.addEventListener('close',()=>{online=false;renderSeats();schedule()});
   ws.addEventListener('error',()=>{try{ws.close()}catch(e){}});
 }
 function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,3000)}
 setInterval(()=>send({type:'ping'}),25000);
 
-/* ---------- 专注模式 ---------- */
+/* 专注模式 */
 let focusMode=false;
 function setFocus(v){focusMode=v;$('presenceCol').style.display=v?'none':'';$('focusBtn').textContent=v?'退出专注模式':'专注模式'}
 $('focusBtn').addEventListener('click',()=>setFocus(!focusMode));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setFocus(!focusMode)});
 
-/* ---------- 时钟 ---------- */
+/* 时钟 */
 function tick(){
   const now=new Date();
   $('clock').textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
@@ -256,11 +386,9 @@ function tick(){
   $('countdown').innerHTML=st.cur?`距离${st.cur.name==='午休'?'下午班开始':'本班次结束'}还有 <b>${fmtMin(st.nextMin)}</b>`:`${st.nextName}，还有 <b>${fmtMin(st.nextMin)}</b>`;
   const p=pomoState(now);
   $('pomoTime').textContent=pad(Math.floor(p.remain/60))+':'+pad(p.remain%60);
-  $('pomoPhase').textContent=p.phase;
-  $('pomoTitle').textContent=p.title;
-  $('pomoDesc').textContent=p.desc;
+  $('pomoPhase').textContent=p.phase;$('pomoTitle').textContent=p.title;$('pomoDesc').textContent=p.desc;
   $('ring').style.setProperty('--p',Math.round(p.frac*100)+'%');
-  if(att.in){const end=att.out||Date.now();const mins=Math.max(0,Math.floor((end-att.in)/60000));$('attDur').textContent=Math.floor(mins/60)+':'+pad(mins%60)}
+  if(att.in){const mins=Math.max(0,Math.floor(((att.out||Date.now())-att.in)/60000));$('attDur').textContent=Math.floor(mins/60)+':'+pad(mins%60)}
 }
 renderTasks();renderAtt();renderStatusBtns();renderSeats();connect();tick();setInterval(tick,1000);
 </script>

@@ -13,7 +13,7 @@ const HAIRS = ["#2b2320", "#5a3d26", "#8a6a45", "#b8b0a4", "#33414e", "#7a4a2b"]
 const SKINS = ["#f2c9a0", "#e8b48c", "#d99e6f", "#c98a5a", "#f6d3ac"];
 const STATUSES = ["专注中", "放空中", "休息中", "马上回来"];
 const ACTIONS = ["water", "stretch", "gaze", "tea", "desk"];
-const MESSAGE_TYPES = new Set(["hello", "appearance", "status", "action", "seat", "ping"]);
+const MESSAGE_TYPES = new Set(["hello", "appearance", "status", "action", "seat", "ping", "profile"]);
 
 // 频率限制：10 秒窗口内最多 40 条；动作至少间隔 700ms；换座至少间隔 800ms
 const RATE_WINDOW_MS = 10_000;
@@ -55,6 +55,12 @@ function pick(arr) {
 }
 function isSeat(v) {
   return Number.isInteger(v) && v >= 0 && v < CAPACITY;
+}
+// 工牌昵称/岗位：限长并剥离控制字符与 HTML 特殊字符，防滥用与注入
+function cleanProfileText(value, maxChars) {
+  if (typeof value !== "string") return "";
+  return [...value.replace(/[\u0000-\u001f\u007f<>&"'`]/g, " ").replace(/\s+/g, " ").trim()]
+    .slice(0, maxChars).join("");
 }
 
 export default {
@@ -151,6 +157,8 @@ export class OfficeRoom extends DurableObject {
         skin: o.skin,
         style: o.style,
         status: o.status,
+        name: o.name || "",
+        role: o.role || "",
       })),
     };
   }
@@ -237,6 +245,8 @@ export class OfficeRoom extends DurableObject {
       skin: pick(SKINS),
       style: Math.floor(Math.random() * 3),
       status: "专注中",
+      name: "",
+      role: "",
       joinedAt: Date.now(),
       windowStart: Date.now(),
       windowCount: 0,
@@ -298,10 +308,15 @@ export class OfficeRoom extends DurableObject {
         return;
       }
       case "hello":
-      case "appearance": {
+      case "appearance":
+      case "profile": {
         if (SHIRTS.includes(msg.shirt)) a.shirt = msg.shirt;
         if (HAIRS.includes(msg.hair)) a.hair = msg.hair;
         if (msg.type === "hello" && STATUSES.includes(msg.status)) a.status = msg.status;
+        if (msg.type === "hello" || msg.type === "profile") {
+          a.name = cleanProfileText(msg.name, 16);
+          a.role = cleanProfileText(msg.role, 20);
+        }
         ws.serializeAttachment(a);
         this.broadcastState(a.room);
         return;

@@ -47,6 +47,10 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({ ok: true, capacity: CAPACITY });
     }
+    if (url.pathname === "/stats" || url.pathname === "/admin") {
+      const stub = env.STATS.get(env.STATS.idFromName("global"));
+      return stub.fetch(new Request(`https://stats${url.pathname}`));
+    }
     // 其余路径交给静态资源（public/index.html）
     return env.ASSETS.fetch(request);
   },
@@ -108,6 +112,20 @@ export class OfficeRoom extends DurableObject {
     }
   }
 
+  // 向全局统计上报本房人数（只报数字，不含任何个人数据）
+  reportStats(room, count, joined) {
+    try {
+      const stub = this.env.STATS.get(this.env.STATS.idFromName("global"));
+      this.ctx.waitUntil(
+        stub.fetch("https://stats/report", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ room, count, joined }),
+        }).catch(() => {})
+      );
+    } catch {}
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const room = Number(url.searchParams.get("room") ?? 0);
@@ -146,6 +164,7 @@ export class OfficeRoom extends DurableObject {
     // 先给自己一份状态，再广播给全房
     server.send(JSON.stringify(this.publicState(room, attachment.id)));
     this.broadcastState(room);
+    this.reportStats(room, this.occupants().length, true);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -243,11 +262,112 @@ export class OfficeRoom extends DurableObject {
     if (a) {
       // 座位随连接释放；广播时显式排除已离开者
       this.broadcastState(a.room, a.id);
+      this.reportStats(a.room, this.occupants().filter((o) => o.id !== a.id).length, false);
     }
   }
 
   async webSocketError(ws) {
     const a = ws.deserializeAttachment();
-    if (a) this.broadcastState(a.room, a.id);
+    if (a) {
+      this.broadcastState(a.room, a.id);
+      this.reportStats(a.room, this.occupants().filter((o) => o.id !== a.id).length, false);
+    }
   }
 }
+
+// 全局统计：只记数字（在线 / 房间 / 到访 / 峰值），不记人、不记 IP
+export class StatsRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx = ctx;
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS rooms (room INTEGER PRIMARY KEY, count INTEGER NOT NULL, updated INTEGER NOT NULL)"
+    );
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS daily (day TEXT PRIMARY KEY, visits INTEGER NOT NULL)"
+    );
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)"
+    );
+  }
+
+  today() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+  }
+
+  snapshot() {
+    const sql = this.ctx.storage.sql;
+    const rooms = [...sql.exec("SELECT room, count FROM rooms WHERE count > 0 ORDER BY room")];
+    const online = rooms.reduce((s, r) => s + r.count, 0);
+    const day = this.today();
+    const todayRow = [...sql.exec("SELECT visits FROM daily WHERE day = ?", day)][0];
+    const meta = Object.fromEntries(
+      [...sql.exec("SELECT key, value FROM meta")].map((r) => [r.key, r.value])
+    );
+    return {
+      online,
+      rooms: rooms.length,
+      room_counts: rooms.map((r) => ({ room: r.room + 1, count: r.count })),
+      today_visits: todayRow ? todayRow.visits : 0,
+      total_visits: meta.total_visits || 0,
+      peak_online: meta.peak_online || 0,
+      day,
+    };
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const sql = this.ctx.storage.sql;
+    if (url.pathname === "/report" && request.method === "POST") {
+      const { room, count, joined } = await request.json();
+      if (Number.isInteger(room) && Number.isInteger(count) && count >= 0 && count <= CAPACITY) {
+        sql.exec(
+          "INSERT INTO rooms(room, count, updated) VALUES(?, ?, ?) ON CONFLICT(room) DO UPDATE SET count = excluded.count, updated = excluded.updated",
+          room, count, Date.now()
+        );
+        if (joined) {
+          sql.exec(
+            "INSERT INTO daily(day, visits) VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET visits = visits + 1",
+            this.today()
+          );
+          sql.exec(
+            "INSERT INTO meta(key, value) VALUES('total_visits', 1) ON CONFLICT(key) DO UPDATE SET value = value + 1"
+          );
+        }
+        const online = this.snapshot().online;
+        sql.exec(
+          "INSERT INTO meta(key, value) VALUES('peak_online', ?) ON CONFLICT(key) DO UPDATE SET value = MAX(value, excluded.value)",
+          online
+        );
+      }
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/admin") {
+      return new Response(ADMIN_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+    return Response.json(this.snapshot());
+  }
+}
+
+const ADMIN_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>假装上班办公室 · 后台</title>
+<style>body{font-family:system-ui,sans-serif;background:#1d1a16;color:#f0e6d8;margin:0;padding:32px}
+h1{font-size:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;max-width:800px}
+.card{background:#2a251f;border-radius:12px;padding:20px}.num{font-size:36px;font-weight:700}.label{opacity:.7;margin-top:4px}
+#rooms{margin-top:20px;opacity:.85}</style></head><body>
+<h1>假装上班办公室 · 后台数据</h1>
+<div class="grid">
+<div class="card"><div class="num" id="online">-</div><div class="label">当前在线</div></div>
+<div class="card"><div class="num" id="rooms_n">-</div><div class="label">活跃房间</div></div>
+<div class="card"><div class="num" id="today">-</div><div class="label">今日到访</div></div>
+<div class="card"><div class="num" id="total">-</div><div class="label">累计到访</div></div>
+<div class="card"><div class="num" id="peak">-</div><div class="label">最高同时在线</div></div>
+</div><div id="rooms"></div>
+<script>
+async function load(){const s=await (await fetch('/stats')).json();
+online.textContent=s.online;rooms_n.textContent=s.rooms;today.textContent=s.today_visits;
+total.textContent=s.total_visits;peak.textContent=s.peak_online;
+rooms.textContent=s.room_counts.map(r=>'房间 '+r.room+'：'+r.count+' 人').join(' · ');}
+load();setInterval(load,10000);
+</script></body></html>`;

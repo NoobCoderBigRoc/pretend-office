@@ -1,0 +1,18 @@
+name = "pretend-office"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# 静态前端（public/index.html）；/ws 由 Worker 处理，其余走静态资源
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/ws", "/health"]
+
+[[durable_objects.bindings]]
+name = "OFFICE_ROOM"
+class_name = "OfficeRoom"
+
+# SQLite 后端 Durable Objects（免费计划可用）
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OfficeRoom"]

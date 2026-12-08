@@ -1,1106 +1,268 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
-    <title>假装上班办公室</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
-    <style>
-      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
-      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>今日工位 · 远程工作台</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f5f8;color:#1f2733}
+  header{background:#fff;border-bottom:1px solid #e3e8ef;padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
+  .logo{width:34px;height:34px;border-radius:8px;background:#2456c8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .brand{font-size:18px;font-weight:700}
+  .brand small{display:block;font-size:12px;color:#7a8699;font-weight:400}
+  .spacer{flex:1}
+  .clock{font-variant-numeric:tabular-nums;color:#43536b;font-size:15px}
+  .pill{padding:5px 12px;border-radius:999px;font-size:13px;background:#eef3ff;color:#2456c8;font-weight:600}
+  .pill.off{background:#f1f3f6;color:#7a8699}
+  main{max-width:1180px;margin:24px auto;padding:0 20px 40px;display:grid;grid-template-columns:1fr 360px;gap:20px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid #e3e8ef;border-radius:14px;padding:22px;margin-bottom:20px}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .sub{color:#7a8699;font-size:13px;margin-bottom:16px}
+  .shift{display:flex;gap:12px;flex-wrap:wrap}
+  .shift .seg{flex:1;min-width:150px;border:1px solid #e3e8ef;border-radius:10px;padding:14px}
+  .shift .seg.now{border-color:#2456c8;background:#f5f8ff}
+  .seg .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .seg .n{color:#7a8699;font-size:13px;margin-top:2px}
+  .countdown{margin-top:14px;font-size:14px;color:#43536b}
+  .countdown b{color:#2456c8;font-variant-numeric:tabular-nums}
+  .pomo{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  .ring{width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:conic-gradient(#2456c8 var(--p,0%),#e8edf5 0)}
+  .ring .inner{width:108px;height:108px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .time{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ring .phase{font-size:12px;color:#7a8699}
+  .pomo .info{flex:1;min-width:220px}
+  .pomo .info .big{font-size:18px;font-weight:700;margin-bottom:6px}
+  .pomo .info p{margin:0;color:#7a8699;font-size:13px;line-height:1.6}
+  .task{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f6}
+  .task:last-child{border-bottom:none}
+  .task .tag{font-size:12px;padding:3px 8px;border-radius:6px;background:#eef3ff;color:#2456c8;white-space:nowrap}
+  .task input[type=text]{flex:1;border:none;outline:none;font-size:15px;padding:6px 2px;background:transparent;color:#1f2733}
+  .task input[type=text]::placeholder{color:#b3bdcc}
+  .task.done input[type=text]{text-decoration:line-through;color:#9aa7ba}
+  .task input[type=checkbox]{width:18px;height:18px;accent-color:#2456c8}
+  button{font:inherit;cursor:pointer;border-radius:9px;padding:10px 18px;border:1px solid #d5dde8;background:#fff;color:#1f2733}
+  button.primary{background:#2456c8;border-color:#2456c8;color:#fff;font-weight:600}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .attendance{display:flex;gap:28px;flex-wrap:wrap}
+  .attendance .num{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .attendance .lab{font-size:12px;color:#7a8699}
+  .seats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .seat{border:1px solid #e3e8ef;border-radius:10px;padding:12px 8px;text-align:center;min-height:86px}
+  .seat .ava{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;background:#c3ccd9}
+  .seat .who{font-size:12px;color:#43536b}
+  .seat .st{font-size:11px;color:#7a8699;margin-top:2px}
+  .seat.empty{opacity:.45}
+  .seat.me{border-color:#2456c8;background:#f5f8ff}
+  .statusbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .statusbtns button{padding:7px 14px;font-size:13px}
+  .statusbtns button.on{background:#2456c8;color:#fff;border-color:#2456c8}
+  .summary{display:none;background:#f5f8ff;border:1px solid #cfdefc;border-radius:10px;padding:16px;margin-top:14px;font-size:14px;line-height:1.8}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;color:#9aa7ba;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">工</div>
+  <div class="brand">今日工位<small>远程工作台</small></div>
+  <div class="spacer"></div>
+  <span class="pill off" id="shiftPill">—</span>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
 
-      :root{
-        --bg:#dde7e1;
-        --bg2:#cfe0da;
-        --panel:#f8f6ef;
-        --panel2:#efe9db;
-        --ink:#22312b;
-        --ink-soft:#5a6d64;
-        --line:#b9c8bf;
-        --accent:#e0704f;
-        --accent-ink:#ffffff;
-        --teal:#2e6f68;
-        --teal-soft:#dcebe4;
-        --gold:#d9a441;
-        --shadow:0 10px 30px rgba(34,49,43,.14);
-      }
-      @media (prefers-color-scheme: dark){
-        :root{
-          --bg:#121a17;
-          --bg2:#0d1311;
-          --panel:#1d2925;
-          --panel2:#24332e;
-          --ink:#e7efe9;
-          --ink-soft:#9db3a8;
-          --line:#33463e;
-          --accent:#e8805f;
-          --teal:#57a99e;
-          --teal-soft:#22382f;
-          --shadow:0 10px 30px rgba(0,0,0,.4);
-        }
-      }
-      *{ box-sizing:border-box; }
-      html{ -webkit-text-size-adjust:100%; }
-      body{
-        margin:0;
-        font-family:"Noto Sans SC", system-ui, sans-serif;
-        color:var(--ink);
-        background:
-          radial-gradient(1200px 500px at 50% -120px, var(--bg2), transparent 70%),
-          var(--bg);
-        min-height:100vh;
-      }
-      .px{ font-family:"DotGothic16","Noto Sans SC",sans-serif; letter-spacing:.04em; }
-      .wrap{ max-width:1060px; margin:0 auto; padding:18px 16px 40px; }
+<main>
+  <div>
+    <section class="card">
+      <h2>今日班次</h2>
+      <div class="sub">工作日 9:00–17:30 · 午休 12:00–13:30</div>
+      <div class="shift">
+        <div class="seg" id="segAM"><div class="t">09:00–12:00</div><div class="n">上午班</div></div>
+        <div class="seg" id="segLunch"><div class="t">12:00–13:30</div><div class="n">午休</div></div>
+        <div class="seg" id="segPM"><div class="t">13:30–17:30</div><div class="n">下午班</div></div>
+      </div>
+      <div class="countdown" id="countdown"></div>
+    </section>
 
-      /* ---------- top bar ---------- */
-      .topbar{
-        display:flex; flex-wrap:wrap; gap:10px 18px; align-items:flex-end; justify-content:space-between;
-        margin-bottom:12px;
-      }
-      .brand h1{ margin:0; font-size:clamp(26px,4.6vw,38px); line-height:1.15; font-weight:400; }
-      .brand p{ margin:4px 0 0; color:var(--ink-soft); font-size:14px; }
-      .brand .dot{ color:var(--accent); }
-      .clockbox{ text-align:right; }
-      .clockbox .time{ font-size:clamp(30px,5vw,42px); line-height:1; }
-      .clockbox .date{ color:var(--ink-soft); font-size:13px; margin-top:4px; }
-      .clockbox .phase{
-        display:inline-block; margin-top:6px; padding:2px 10px; border:1.5px solid var(--line);
-        border-radius:999px; font-size:12px; color:var(--ink-soft); background:var(--panel);
-      }
-
-      /* ---------- status strip ---------- */
-      .strip{
-        display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;
-        background:var(--panel); border:1.5px solid var(--line); border-radius:12px;
-        padding:10px 14px; margin-bottom:12px; box-shadow:var(--shadow);
-        font-size:14px;
-      }
-      .strip .greet{ font-weight:700; }
-      .strip .sep{ width:1px; height:18px; background:var(--line); }
-      .strip .muted{ color:var(--ink-soft); }
-      .strip .spacer{ flex:1; }
-      .lamp{ width:9px; height:9px; border-radius:50%; background:#58b368; display:inline-block; margin-right:6px;
-        box-shadow:0 0 0 3px rgba(88,179,104,.18); vertical-align:1px; }
-
-      /* ---------- stage ---------- */
-      .stage{
-        position:relative; border-radius:14px; overflow:hidden;
-        border:2px solid #2b3a34;
-        box-shadow:var(--shadow);
-        background:#87b5c9;
-      }
-      canvas#office{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; }
-      .toast{
-        position:absolute; left:12px; bottom:12px; max-width:min(78%,430px);
-        background:rgba(24,32,28,.82); color:#f3efe4; font-size:13px; line-height:1.5;
-        padding:8px 12px; border-radius:8px; opacity:0; transform:translateY(4px);
-        transition:opacity .5s ease, transform .5s ease; pointer-events:none;
-      }
-      .toast.show{ opacity:1; transform:none; }
-      .seat-hint{
-        position:absolute; right:12px; top:10px;
-        background:rgba(24,32,28,.66); color:#f3efe4; font-size:12px;
-        padding:5px 10px; border-radius:999px; pointer-events:none;
-      }
-
-      /* ---------- dock ---------- */
-      .dock{
-        display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;
-      }
-      .btn{
-        appearance:none; border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
-        font:inherit; font-size:14px; font-weight:500;
-        padding:10px 16px; min-height:44px; border-radius:10px; cursor:pointer;
-        display:inline-flex; align-items:center; gap:8px;
-        transition:transform .08s ease, background .15s ease, border-color .15s ease;
-      }
-      .btn:hover{ border-color:var(--teal); }
-      .btn:active{ transform:translateY(1px); }
-      .btn:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
-      .btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
-      .btn.teal{ background:var(--teal); border-color:var(--teal); color:#fff; font-weight:700; }
-      .btn[disabled]{ opacity:.45; cursor:default; }
-      .btn .ic{ width:12px; height:12px; flex:none; box-shadow:inset 0 0 0 2px currentColor; border-radius:2px; opacity:.75; }
-      .btn.on{ background:var(--teal-soft); border-color:var(--teal); }
-
-      .focusbar{
-        margin-top:10px; background:var(--panel); border:1.5px solid var(--line); border-radius:12px;
-        padding:10px 14px; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center;
-      }
-      .focusbar .fname{ font-weight:700; font-size:14px; }
-      .focusbar .ftime{ font-size:24px; min-width:96px; }
-      .track{ flex:1 1 160px; height:10px; border-radius:99px; background:var(--panel2); border:1px solid var(--line); overflow:hidden; }
-      .track i{ display:block; height:100%; width:0%; background:var(--teal); transition:width .5s linear; }
-      .chips{ display:inline-flex; gap:6px; flex-wrap:wrap; }
-      .chip{
-        appearance:none; font:inherit; font-size:13px; cursor:pointer;
-        border:1.5px solid var(--line); background:transparent; color:var(--ink-soft);
-        padding:6px 12px; min-height:36px; border-radius:999px;
-      }
-      .chip.sel{ background:var(--teal); border-color:var(--teal); color:#fff; font-weight:700; }
-      .chip:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
-
-      /* ---------- panels ---------- */
-      .panels{
-        display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:12px;
-      }
-      @media (max-width:860px){ .panels{ grid-template-columns:1fr; } }
-      .panel{
-        background:var(--panel); border:1.5px solid var(--line); border-radius:12px;
-        padding:16px; box-shadow:var(--shadow);
-      }
-      .panel h2{ margin:0 0 4px; font-size:17px; font-weight:400; }
-      .panel .sub{ color:var(--ink-soft); font-size:13px; margin:0 0 12px; line-height:1.6; }
-
-      .me-row{ display:flex; gap:14px; align-items:flex-start; }
-      .me-row canvas{ width:84px; height:84px; image-rendering:pixelated; border-radius:10px; border:1.5px solid var(--line); background:#a8c6cf; flex:none; }
-      .opt-label{ font-size:12px; color:var(--ink-soft); margin:8px 0 5px; }
-      .opt-label:first-child{ margin-top:0; }
-      .swatches{ display:flex; gap:6px; flex-wrap:wrap; }
-      .sw{
-        width:36px; height:36px; border-radius:8px; border:2px solid var(--line); cursor:pointer; padding:0;
-        appearance:none;
-      }
-      .sw.sel{ border-color:var(--ink); box-shadow:0 0 0 2px var(--panel), 0 0 0 4px var(--ink); }
-      .sw:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
-
-      .timeline{ list-style:none; margin:0; padding:0; }
-      .timeline li{
-        display:flex; gap:10px; align-items:baseline; padding:7px 8px; border-radius:8px; font-size:14px;
-      }
-      .timeline li .t{ font-family:"DotGothic16",monospace; color:var(--ink-soft); font-size:13px; min-width:86px; }
-      .timeline li .what{ flex:1; }
-      .timeline li.now{ background:var(--teal-soft); font-weight:700; }
-      .timeline li.now .t{ color:var(--teal); }
-      .timeline li.done{ color:var(--ink-soft); }
-      .timeline li .flag{ font-size:11px; color:var(--teal); border:1px solid var(--teal); border-radius:99px; padding:0 7px; }
-
-      .stats{ display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
-      .stat .num{ font-size:26px; line-height:1.1; }
-      .stat .lab{ color:var(--ink-soft); font-size:12px; margin-top:2px; }
-      .daytrack{ height:10px; border-radius:99px; background:var(--panel2); border:1px solid var(--line); overflow:hidden; margin:4px 0 6px; }
-      .daytrack i{ display:block; height:100%; background:var(--gold); width:0%; transition:width 1s linear; }
-      .daynote{ font-size:12px; color:var(--ink-soft); margin:0 0 12px; }
-
-      /* ---------- rules & footer ---------- */
-      .rules{
-        margin-top:22px; text-align:center; color:var(--ink-soft); font-size:14px; line-height:2;
-      }
-      .rules b{ color:var(--ink); font-weight:700; }
-      .rules .rule-dot{ color:var(--accent); margin:0 8px; }
-      footer{
-        margin-top:14px; text-align:center; color:var(--ink-soft); font-size:12.5px; line-height:1.8;
-      }
-      @media (max-width:640px){
-        .seat-hint{ top:auto; bottom:10px; right:10px; font-size:11px; }
-      }
-      @media (prefers-reduced-motion: reduce){
-        .toast, .track i, .daytrack i{ transition:none; }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="wrap">
-
-      <div class="topbar">
-        <div class="brand">
-          <h1 class="px">假装上班办公室<span class="dot">。</span></h1>
-          <p>一家不用投简历的公司——进来，坐下，今天就算上班了。</p>
-        </div>
-        <div class="clockbox">
-          <div class="time px" id="clock">--:--:--</div>
-          <div class="date" id="dateline">—</div>
-          <span class="phase" id="phaseLabel">—</span>
+    <section class="card">
+      <h2>全楼层同步专注</h2>
+      <div class="sub">所有工位同一时钟：每小时专注 50 分钟，休息 10 分钟</div>
+      <div class="pomo">
+        <div class="ring" id="ring"><div class="inner"><div class="time" id="pomoTime">--:--</div><div class="phase" id="pomoPhase">—</div></div></div>
+        <div class="info">
+          <div class="big" id="pomoTitle">—</div>
+          <p id="pomoDesc">专注时段内处理手头的事；休息时段起身活动、喝水、看窗外。节奏由楼层统一，不用自己掐表。</p>
         </div>
       </div>
+    </section>
 
-      <div class="strip" aria-live="polite">
-        <span class="greet" id="greet">你好。</span>
-        <span class="sep" aria-hidden="true"></span>
-        <span><span class="lamp" aria-hidden="true"></span><span id="presence">离线陪伴模式 · 正在连接办公室…</span></span>
-        <span class="sep" aria-hidden="true"></span>
-        <span class="muted" id="myStatusLine">你的工位在靠窗那排。</span>
-        <span class="spacer"></span>
-        <button class="btn" id="soundBtn" type="button" aria-pressed="false">白噪音：关</button>
-        <button class="btn primary" id="clockBtn" type="button">打卡上班</button>
+    <section class="card">
+      <h2>今日三件事</h2>
+      <div class="sub">晨会定下三件事，下班前逐项确认</div>
+      <div id="tasks"></div>
+    </section>
+
+    <section class="card">
+      <h2>考勤</h2>
+      <div class="sub" id="attSub">尚未打卡</div>
+      <div class="attendance">
+        <div><div class="num" id="attIn">--:--</div><div class="lab">上班打卡</div></div>
+        <div><div class="num" id="attDur">0:00</div><div class="lab">今日在岗</div></div>
+        <div><div class="num" id="attStreak">0 天</div><div class="lab">连续出勤</div></div>
       </div>
-
-      <div class="stage">
-        <canvas id="office" width="960" height="540" role="img"
-          aria-label="像素风办公室：两排工位上坐着安静办公的同事，墙上有窗户、白板和时钟"></canvas>
-        <div class="seat-hint">点一个空工位，可以换座</div>
-        <div class="toast" id="toast" role="status"></div>
+      <div class="row" style="margin-top:18px">
+        <button class="primary" id="clockBtn">上班打卡</button>
+        <button id="focusBtn">专注模式</button>
       </div>
+      <div class="summary" id="summary"></div>
+    </section>
+  </div>
 
-      <div class="dock" aria-label="工位动作">
-        <button class="btn" id="actWater" type="button"><span class="ic" aria-hidden="true"></span>喝杯水</button>
-        <button class="btn" id="actStretch" type="button"><span class="ic" aria-hidden="true"></span>伸个懒腰</button>
-        <button class="btn" id="actGaze" type="button"><span class="ic" aria-hidden="true"></span>望望窗外</button>
-        <button class="btn" id="actTea" type="button"><span class="ic" aria-hidden="true"></span>去茶水间站会儿</button>
-        <button class="btn" id="actDesk" type="button"><span class="ic" aria-hidden="true"></span>整理桌面</button>
-      </div>
+  <aside id="presenceCol">
+    <section class="card">
+      <h2>本层工位</h2>
+      <div class="sub" id="presenceSub">正在连接…</div>
+      <div class="seats" id="seats"></div>
+    </section>
+    <section class="card">
+      <h2>我的状态</h2>
+      <div class="sub">状态会同步到你的工位牌</div>
+      <div class="statusbtns" id="statusBtns"></div>
+    </section>
+  </aside>
+</main>
+<footer>今日工位 · 安静办公，不用聊天。按 Esc 可切换专注模式。</footer>
 
-      <div class="focusbar">
-        <span class="fname">专注一节</span>
-        <span class="chips" role="group" aria-label="专注时长">
-          <button class="chip dur" data-min="15" type="button">15 分钟</button>
-          <button class="chip dur sel" data-min="25" type="button">25 分钟</button>
-          <button class="chip dur" data-min="50" type="button">50 分钟</button>
-        </span>
-        <span class="ftime px" id="focusTime">25:00</span>
-        <div class="track" aria-hidden="true"><i id="focusFill"></i></div>
-        <button class="btn teal" id="focusBtn" type="button">开始专注</button>
-      </div>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const store={get(k,d){try{const v=localStorage.getItem('desk:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('desk:'+k,JSON.stringify(v))}catch(e){}}};
 
-      <div class="panels">
-        <section class="panel" aria-labelledby="hMe">
-          <h2 class="px" id="hMe">我的工位</h2>
-          <p class="sub">没人看你的屏幕，也没人问你的上一份工作。想穿什么颜色，自己定。</p>
-          <div class="me-row">
-            <canvas id="meCanvas" width="168" height="168" aria-hidden="true"></canvas>
-            <div>
-              <p class="opt-label">衣服颜色</p>
-              <div class="swatches" id="shirtSw"></div>
-              <p class="opt-label">头发颜色</p>
-              <div class="swatches" id="hairSw"></div>
-            </div>
-          </div>
-          <p class="opt-label" style="margin-top:14px;">现在的状态（桌上的小牌子，同事能看见）</p>
-          <div class="chips" id="statusChips" role="group" aria-label="我的状态">
-            <button class="chip st sel" data-st="专注中" type="button">专注中</button>
-            <button class="chip st" data-st="放空中" type="button">放空中</button>
-            <button class="chip st" data-st="休息中" type="button">休息中</button>
-            <button class="chip st" data-st="马上回来" type="button">马上回来</button>
-          </div>
-        </section>
+/* ---------- 班次 ---------- */
+const SHIFTS=[{id:'segAM',name:'上午班',start:9*60,end:12*60},{id:'segLunch',name:'午休',start:12*60,end:13*60+30},{id:'segPM',name:'下午班',start:13*60+30,end:17*60+30}];
+function shiftState(now){
+  const m=now.getHours()*60+now.getMinutes();
+  for(const s of SHIFTS) if(m>=s.start&&m<s.end) return{cur:s,nextMin:s.end-m,label:s.name};
+  if(m<9*60) return{cur:null,nextMin:9*60-m,label:'未开班',nextName:'上午班 9:00 开始'};
+  return{cur:null,nextMin:(24*60-m)+9*60,label:'已下班',nextName:'明日 9:00 开班'};
+}
+function fmtMin(m){return m>=60?Math.floor(m/60)+' 小时 '+(m%60)+' 分':m+' 分钟'}
 
-        <section class="panel" aria-labelledby="hDay">
-          <h2 class="px" id="hDay">今日作息</h2>
-          <p class="sub">日子有格子，心里就不慌。跟着办公室的节奏走就行。</p>
-          <ul class="timeline" id="timeline"></ul>
-        </section>
+/* ---------- 同步番茄钟：整点对齐 50/10 ---------- */
+function pomoState(now){
+  const st=shiftState(now);
+  if(!st.cur||st.cur.name==='午休') return{phase:st.cur?'午休':'非工作时间',remain:st.nextMin*60,frac:0,title:st.cur?'午休中':'当前不在班次内',desc:st.cur?'离开工位吃饭休息，13:30 下午班开始。':'班次为 9:00–12:00、13:30–17:30。也可以提前打卡，先把今天三件事定下来。'};
+  const sec=now.getMinutes()*60+now.getSeconds();
+  if(sec<50*60) return{phase:'专注中',remain:50*60-sec,frac:sec/(50*60),title:'专注时段',desc:'全楼层同步专注中。处理手头的事，消息和杂念先放一边。'};
+  return{phase:'休息中',remain:3600-sec,frac:(sec-50*60)/600,title:'休息时段',desc:'起身活动、喝水、看窗外。下一个专注时段整点开始。'};
+}
 
-        <section class="panel" aria-labelledby="hSum">
-          <h2 class="px" id="hSum">今天的小结</h2>
-          <p class="sub" id="sumNote">还没打卡。打完卡，今天就正式开始了。</p>
-          <div class="daytrack" aria-hidden="true"><i id="dayFill"></i></div>
-          <p class="daynote" id="dayNote">工作日进度：09:00 – 18:00</p>
-          <div class="stats">
-            <div class="stat"><div class="num px" id="stOn">—</div><div class="lab">在岗时长</div></div>
-            <div class="stat"><div class="num px" id="stFocus">0<span style="font-size:14px;"> 分</span></div><div class="lab">专注时长</div></div>
-            <div class="stat"><div class="num px" id="stWater">0<span style="font-size:14px;"> 杯</span></div><div class="lab">喝水</div></div>
-            <div class="stat"><div class="num px" id="stStretch">0<span style="font-size:14px;"> 次</span></div><div class="lab">伸懒腰</div></div>
-          </div>
-          <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn" id="offBtn" type="button" disabled>打卡下班</button>
-          </div>
-        </section>
-      </div>
+/* ---------- 今日三件事 ---------- */
+const TAGS=['求职','学习','生活'];
+let tasks=store.get('tasks:'+todayKey(),TAGS.map(t=>({tag:t,text:'',done:false})));
+function renderTasks(){
+  $('tasks').innerHTML=tasks.map((t,i)=>
+    `<div class="task${t.done?' done':''}"><span class="tag">${t.tag}</span>`+
+    `<input type="text" data-i="${i}" value="${t.text.replace(/"/g,'&quot;')}" placeholder="写下今天要做的一件事">`+
+    `<input type="checkbox" data-i="${i}" ${t.done?'checked':''}></div>`).join('');
+  document.querySelectorAll('#tasks input[type=text]').forEach(el=>el.addEventListener('input',()=>{tasks[el.dataset.i].text=el.value;saveTasks()}));
+  document.querySelectorAll('#tasks input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>{tasks[el.dataset.i].done=el.checked;saveTasks();renderTasks()}));
+}
+function saveTasks(){store.set('tasks:'+todayKey(),tasks)}
 
-      <div class="rules">
-        <b>这里不能聊天</b><span class="rule-dot">·</span>没人问你从哪来、要去哪
-        <span class="rule-dot">·</span><b>想走随时走</b>，不用请假，不用解释
-      </div>
+/* ---------- 考勤 ---------- */
+let att=store.get('att:'+todayKey(),{in:null,out:null});
+function streak(){
+  let n=0;const d=new Date();
+  for(let i=0;i<365;i++){const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    const a=store.get('att:'+k,null);
+    if(a&&a.in)n++;else if(i>0)break;
+    d.setDate(d.getDate()-1);}
+  return n;
+}
+function renderAtt(){
+  $('attIn').textContent=att.in?pad(new Date(att.in).getHours())+':'+pad(new Date(att.in).getMinutes()):'--:--';
+  $('attStreak').textContent=streak()+' 天';
+  const btn=$('clockBtn');
+  if(!att.in){btn.textContent='上班打卡';btn.disabled=false;$('attSub').textContent='尚未打卡';}
+  else if(!att.out){btn.textContent='下班打卡';btn.disabled=false;$('attSub').textContent='在岗中';}
+  else{btn.textContent='今日已下班';btn.disabled=true;$('attSub').textContent='今日考勤已完成';}
+}
+$('clockBtn').addEventListener('click',()=>{
+  if(!att.in){att.in=Date.now();}
+  else if(!att.out){att.out=Date.now();showSummary();}
+  store.set('att:'+todayKey(),att);renderAtt();
+});
+function showSummary(){
+  const dur=Math.max(0,Math.round((att.out-att.in)/60000));
+  const done=tasks.filter(t=>t.done).length;
+  const s=$('summary');s.style.display='block';
+  s.innerHTML=`<b>今日结算</b><br>在岗 ${fmtMin(dur)} · 三件事完成 ${done}/3 · 连续出勤 ${streak()} 天<br>辛苦了，明天 9:00 见。`;
+}
 
-      <footer>
-        <span id="modeNote">离线陪伴模式：同事是陪你坐着的虚拟身影——不会说话，也永远不会盘问你。</span><br />
-        免费，没有登录，没有 KPI。今天能来坐一会儿，就很好。
-      </footer>
-    </div>
+/* ---------- 在场（真实多人，零聊天） ---------- */
+const STATUSES=['专注中','放空中','休息中','马上回来'];
+let myStatus=store.get('status','专注中'),occupants=[],myId=null,room=null,online=false;
+function renderStatusBtns(){
+  $('statusBtns').innerHTML=STATUSES.map(s=>`<button data-s="${s}" class="${s===myStatus?'on':''}">${s}</button>`).join('');
+  document.querySelectorAll('#statusBtns button').forEach(b=>b.addEventListener('click',()=>{
+    myStatus=b.dataset.s;store.set('status',myStatus);renderStatusBtns();send({type:'status',status:myStatus});
+  }));
+}
+function renderSeats(){
+  const bySeat={};occupants.forEach(o=>bySeat[o.seat]=o);
+  let html='';
+  for(let i=0;i<12;i++){
+    const o=bySeat[i];
+    if(o){const me=o.id===myId;
+      html+=`<div class="seat${me?' me':''}"><div class="ava" style="background:${o.shirt||'#2456c8'}">${me?'我':'同'}</div><div class="who">${me?'我的工位':'工位 '+(i+1)}</div><div class="st">${o.status||''}</div></div>`;
+    }else html+=`<div class="seat empty"><div class="ava">空</div><div class="who">工位 ${i+1}</div><div class="st">—</div></div>`;
+  }
+  $('seats').innerHTML=html;
+  $('presenceSub').textContent=online?`真实在场 ${occupants.length} 人（含你）· ${room!==null?'第 '+(room+1)+' 层':'—'}`:'连接中断，正在重连…';
+}
+let ws=null,reconnectTimer=null;
+function send(o){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o))}
+function connect(){
+  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  try{ws=new WebSocket(url)}catch(e){schedule();return}
+  ws.addEventListener('open',()=>{online=true;send({type:'hello',status:myStatus});renderSeats()});
+  ws.addEventListener('message',ev=>{
+    let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    if(m.type==='state'){occupants=m.occupants||[];myId=m.you;room=m.room;renderSeats()}
+  });
+  ws.addEventListener('close',()=>{online=false;renderSeats();schedule()});
+  ws.addEventListener('error',()=>{try{ws.close()}catch(e){}});
+}
+function schedule(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,3000)}
+setInterval(()=>send({type:'ping'}),25000);
 
-    <script>
-    (function(){
-      "use strict";
-      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* ---------- 专注模式 ---------- */
+let focusMode=false;
+function setFocus(v){focusMode=v;$('presenceCol').style.display=v?'none':'';$('focusBtn').textContent=v?'退出专注模式':'专注模式'}
+$('focusBtn').addEventListener('click',()=>setFocus(!focusMode));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setFocus(!focusMode)});
 
-      /* ============ helpers ============ */
-      function $(id){ return document.getElementById(id); }
-      function pad(n){ return (n<10?"0":"")+n; }
-      function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
-
-      /* ============ day phase / schedule ============ */
-      var PHASES = [
-        { to: 6,  name:"夜班大楼", greet:"夜里的大楼很安静，保安大叔在巡逻。" },
-        { to: 9,  name:"清晨 · 灯刚亮", greet:"早上好。办公室的灯刚亮，咖啡机在预热。" },
-        { to: 12, name:"上午 · 专注时间", greet:"上午好。大家都坐下了，键盘声此起彼伏。" },
-        { to: 13, name:"午休", greet:"午休时间。有人趴在桌上睡着了，没人会笑他。" },
-        { to: 17, name:"下午 · 慢慢推进", greet:"下午好。阳光斜进来，今天过了一大半。" },
-        { to: 18, name:"傍晚 · 收尾", greet:"快下班了。把桌面整理一下，今天就圆满了。" },
-        { to: 21, name:"晚上 · 加班区", greet:"晚上了。其实……可以下班了，真的。" },
-        { to: 24, name:"夜班大楼", greet:"夜里的大楼很安静，保安大叔在巡逻。" }
-      ];
-      var SCHEDULE = [
-        { h:9,  m:0,  label:"上班打卡，各就各位" },
-        { h:9,  m:15, label:"上午专注，处理手头的事" },
-        { h:10, m:30, label:"茶歇，去接杯水" },
-        { h:12, m:0,  label:"午休，吃饭加午睡" },
-        { h:13, m:0,  label:"下午场开始" },
-        { h:15, m:30, label:"下午茶，看看窗外" },
-        { h:17, m:30, label:"整理桌面，写两行明日清单" },
-        { h:18, m:0,  label:"下班，今天辛苦了" }
-      ];
-      function phaseOf(d){
-        var h = d.getHours();
-        for (var i=0;i<PHASES.length;i++) if (h < PHASES[i].to) return PHASES[i];
-        return PHASES[PHASES.length-1];
-      }
-
-      /* ============ state (in-memory only) ============ */
-      var SHIRTS = ["#c65b3f","#2e6f68","#3f6186","#7a5fa0","#c9a227","#546e7a","#b0526b","#4a7c43"];
-      var HAIRS  = ["#2b2320","#5a3d26","#8a6a45","#b8b0a4","#33414e","#7a4a2b"];
-      var state = {
-        clockedIn:false, clockInAt:null, offWork:false,
-        onSeconds:0, focusMinutes:0, water:0, stretch:0,
-        shirt: SHIRTS[1], hair: HAIRS[0],
-        status:"专注中",
-        userSeat: 2,
-        action:null, actionUntil:0, awayUntil:0,
-        online:false, myId:null, room:null, realCount:0
-      };
-
-      /* ============ seats & coworkers ============ */
-      var SKINS = ["#f2c9a0","#e8b48c","#d99e6f","#c98a5a","#f6d3ac"];
-      var NAMES = ["隔壁工位","窗边","前排","靠过道","绿植旁","打印机边","会议室门口","饮水机旁"];
-      var seats = [];
-      function buildOfflineSeats(){
-        var rng = mulberry(20261208);
-        var emptyIdx = { 3:true, 7:true };
-        if (emptyIdx[state.userSeat]){ delete emptyIdx[state.userSeat]; emptyIdx[state.userSeat === 3 ? 5 : 3] = true; }
-        seats = [];
-        for (var i=0;i<12;i++){
-          if (i === state.userSeat){ seats.push({ user:true }); continue; }
-          if (emptyIdx[i]){ seats.push({ empty:true, jacket: rng()>0.4 }); continue; }
-          seats.push({
-            npc:true,
-            skin: SKINS[Math.floor(rng()*SKINS.length)],
-            hair: HAIRS[Math.floor(rng()*HAIRS.length)],
-            shirt: SHIRTS[Math.floor(rng()*SHIRTS.length)],
-            style: Math.floor(rng()*3),
-            mode:"type", modeUntil: 4000 + rng()*9000,
-            seed: Math.floor(rng()*100000)
-          });
-        }
-      }
-      buildOfflineSeats();
-      function occupiedCount(){
-        var n = 0; for (var i=0;i<seats.length;i++) if (seats[i].npc || seats[i].user) n++;
-        return n;
-      }
-
-      /* ============ ambient narration ============ */
-      var LINES = [
-        "前排的同事刚去接了杯热水，路过时轻轻点了点头。",
-        "窗边的同事把百叶帘调低了一点，阳光正好。",
-        "打印机响了一声，又安静下来。没人催，没人急。",
-        "有人伸了个大大的懒腰——好主意，你也可以。",
-        "茶水间飘来一点咖啡香。",
-        "隔壁工位的键盘声停了，他在认真看一份文件。",
-        "楼下的梧桐树影子挪了一格，时间在好好地走。",
-        "新来的绿植今天又长了一片叶子。",
-        "没人说话，但满屋子都是陪你的人。",
-        "走廊里传来轻轻的脚步声，是去开水的同事回来了。",
-        "白板上的字是昨天留下的：慢慢来，比较快。",
-        "你的水杯空了的话，饮水机就在右手边。"
-      ];
-      var toastEl = $("toast"), toastTimer = null;
-      function toast(msg, hold){
-        toastEl.textContent = msg;
-        toastEl.classList.add("show");
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, hold || 5200);
-      }
-      var lineIdx = Math.floor(Math.random()*LINES.length);
-      setInterval(function(){
-        lineIdx = (lineIdx+1) % LINES.length;
-        toast(LINES[lineIdx]);
-      }, 26000);
-      setTimeout(function(){ toast("欢迎来到办公室。找个位置坐下，不用跟任何人打招呼。"); }, 1200);
-
-      /* ============ canvas scene ============ */
-      var cv = $("office"), ctx = cv.getContext("2d");
-      ctx.imageSmoothingEnabled = false;
-      var W = 480, H = 270;
-
-      function R(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x|0,y|0,w,h); }
-      function skyColors(d){
-        var h = d.getHours() + d.getMinutes()/60;
-        if (h < 5.5 || h >= 19.5) return { sky:"#26355c", far:"#1d2a4a", sun:false, night:true };
-        if (h < 8)  return { sky:"#a8c8dd", far:"#7fa3b8", sun:true, sx:0.2 };
-        if (h < 16) return { sky:"#aed6e8", far:"#84aec4", sun:true, sx:0.3 + (h-8)/8*0.4 };
-        if (h < 18.5) return { sky:"#e8b083", far:"#b98a6d", sun:true, sx:0.85 };
-        return { sky:"#5a5f8f", far:"#454a73", sun:false, night:false };
-      }
-
-      function drawWindow(x, y, w, h, d, t){
-        var sc = skyColors(d);
-        R(x,y,w,h, sc.sky);
-        /* distant buildings */
-        R(x+4, y+h-26, 16, 26, sc.far); R(x+24, y+h-18, 12, 18, sc.far);
-        R(x+w-30, y+h-30, 18, 30, sc.far); R(x+w-10, y+h-16, 8, 16, sc.far);
-        /* lit windows at night */
-        if (sc.night){
-          ctx.fillStyle = "#ffd98a";
-          var rng = mulberry(42);
-          for (var i=0;i<14;i++){ if (rng()>0.45) ctx.fillRect(x+3+rng()*(w-8), y+6+rng()*(h-26), 2, 2); }
-          /* moon */
-          R(x+w-22, y+8, 9, 9, "#e9e4cf"); R(x+w-20, y+6, 5, 13, "#e9e4cf");
-          R(x+w-19, y+10, 2, 2, "#cfc8ae");
-        } else if (sc.sun){
-          var sx = x + w*(sc.sx||0.4), sy = y + 12;
-          R(sx-5, sy-5, 11, 11, "#ffd964"); R(sx-3, sy-7, 7, 15, "#ffd964"); R(sx-7, sy-3, 15, 7, "#ffd964");
-          /* drifting cloud */
-          var cx = x + ((t/90 + x) % (w+30)) - 24;
-          R(cx, y+14, 20, 4, "rgba(255,255,255,.85)"); R(cx+4, y+11, 12, 3, "rgba(255,255,255,.85)");
-        }
-        /* frame + blinds */
-        ctx.strokeStyle = "#6b5844"; ctx.lineWidth = 2; ctx.strokeRect(x+1, y+1, w-2, h-2);
-        R(x+w/2-1, y, 2, h, "#6b5844");
-        for (var b=0;b<3;b++) R(x+2, y+3+b*5, w-4, 1, "rgba(90,80,60,.35)");
-      }
-
-      function drawPerson(cx, baseY, cfg, mode, t, isUser){
-        var bob = reduced ? 0 : Math.round(Math.sin(t/420 + (cfg.seed||0)) * (mode==="type" ? 1 : 0));
-        var y = baseY + bob;
-        /* chair back */
-        R(cx-11, y-16, 22, 6, "#4c4238"); R(cx-11, y-16, 22, 2, "#5d5145");
-        /* body */
-        var stretch = mode === "stretch";
-        R(cx-8, y-12, 16, 13, cfg.shirt);
-        R(cx-8, y-12, 16, 3, shade(cfg.shirt, -18));
-        /* arms */
-        if (stretch){
-          R(cx-11, y-24, 4, 13, cfg.shirt); R(cx+7, y-24, 4, 13, cfg.shirt);
-          R(cx-11, y-26, 4, 3, cfg.skin);  R(cx+7, y-26, 4, 3, cfg.skin);
-        } else if (mode === "sip"){
-          R(cx-9, y-6, 5, 8, cfg.shirt);
-          R(cx+4, y-8, 5, 6, cfg.shirt);
-          R(cx+7, y-13, 5, 5, "#f4f1e8"); R(cx+8, y-12, 3, 1, "#8a5a34"); /* mug at mouth */
-        } else if (mode === "rest"){
-          /* head resting is drawn lower below */
-        } else {
-          var jit = (mode==="type" && !reduced) ? (Math.floor(t/130 + (cfg.seed||0)) % 2) : 0;
-          R(cx-10, y-5+jit, 6, 4, cfg.shirt); R(cx+4, y-5+(1-jit)*(mode==="type"?1:0), 6, 4, cfg.shirt);
-          R(cx-5, y-3+jit, 3, 2, cfg.skin);   R(cx+2, y-3, 3, 2, cfg.skin);
-        }
-        /* head */
-        var hy = (mode==="rest") ? y-6 : y-24;
-        var hx = cx-6;
-        if (mode==="gaze"){ hx = cx-8; }
-        R(hx, hy, 12, 12, cfg.skin);
-        /* hair by style */
-        if (cfg.style === 0){ R(hx, hy, 12, 4, cfg.hair); R(hx, hy+4, 2, 3, cfg.hair); }
-        else if (cfg.style === 1){ R(hx-1, hy-1, 14, 5, cfg.hair); R(hx-1, hy+4, 3, 6, cfg.hair); R(hx+10, hy+4, 3, 6, cfg.hair); }
-        else { R(hx+1, hy-2, 10, 4, cfg.hair); R(hx+8, hy+2, 3, 3, cfg.hair); }
-        /* eyes (closed when resting) */
-        if (mode === "rest"){ R(hx+2, hy+7, 3, 1, "#3a2e26"); R(hx+7, hy+7, 3, 1, "#3a2e26"); }
-        else if (mode !== "gaze"){ R(hx+3, hy+6, 2, 2, "#33291f"); R(hx+8, hy+6, 2, 2, "#33291f"); }
-        if (isUser){
-          /* name tag */
-          var label = "你";
-          ctx.font = "7px 'DotGothic16', sans-serif";
-          var tw = ctx.measureText(label).width + 6;
-          R(cx - tw/2, hy - 12, tw, 9, "#e0704f");
-          ctx.fillStyle = "#fff"; ctx.fillText(label, cx - tw/2 + 3, hy - 5);
-        }
-        if (mode === "rest" && !reduced && Math.floor(t/900)%2===0){
-          ctx.font = "8px 'DotGothic16', sans-serif"; ctx.fillStyle = "#7d94a6";
-          ctx.fillText("z", cx+9, hy-2);
-        }
-      }
-      function shade(hex, amt){
-        var n = parseInt(hex.slice(1), 16);
-        var r = Math.max(0, Math.min(255, (n>>16) + amt));
-        var g = Math.max(0, Math.min(255, ((n>>8)&255) + amt));
-        var b = Math.max(0, Math.min(255, (n&255) + amt));
-        return "rgb("+r+","+g+","+b+")";
-      }
-
-      function drawDesk(cx, baseY, seat, idx, t){
-        var topY = baseY + 2;
-        /* monitor */
-        var mx = cx - 13 + ((idx % 3) - 1) * 3;
-        R(mx, topY - 20, 24, 16, "#2c3136");
-        var on = !(seat && (seat.mode === "rest" || seat.empty));
-        if (on){
-          R(mx+2, topY-18, 20, 12, "#bfe0d8");
-          var rng = mulberry(idx*991 + Math.floor(t/650));
-          ctx.fillStyle = "#5d8a80";
-          for (var l=0;l<4;l++){ var lw = 4 + Math.floor(rng()*13); ctx.fillRect(mx+3, topY-16+l*3, lw, 1); }
-        } else {
-          R(mx+2, topY-18, 20, 12, "#454d52");
-        }
-        R(mx+10, topY-4, 4, 3, "#2c3136");
-        /* desk */
-        R(cx-30, topY, 60, 4, "#b98d5f");
-        R(cx-30, topY+4, 60, 12, "#9a744c");
-        R(cx-30, topY+4, 60, 2, "#8a653f");
-        R(cx-22, topY+8, 12, 2, "#7c5a38"); /* drawer line */
-        /* keyboard, papers, mug */
-        R(cx-8, topY-2, 17, 3, "#3c4147");
-        if (idx % 3 === 0) { R(cx+16, topY-3, 9, 4, "#f2eee2"); }
-        if (idx % 4 === 1) { R(cx-24, topY-4, 4, 5, "#d96f4e"); R(cx-23, topY-3, 2, 1, "#8a5a34"); }
-        if (idx % 5 === 2) { R(cx+22, topY-6, 3, 6, "#4a7c43"); R(cx+20, topY-8, 7, 3, "#5d9153"); } /* tiny plant */
-      }
-
-      var walker = { active:false, x:-20, dir:1, next: 9000 };
-      function drawWalker(t, d){
-        if (!walker.active){
-          if (t > walker.next){ walker.active = true; walker.x = -16; walker.dir = 1; }
-          else return;
-        }
-        walker.x += walker.dir * (reduced ? 0.35 : 0.55);
-        if (walker.dir === 1 && walker.x > 428){ walker.dir = 0; walker.pauseUntil = t + 2600; }
-        if (walker.dir === 0 && t > walker.pauseUntil){ walker.dir = -1; }
-        if (walker.dir === -1 && walker.x < -18){ walker.active = false; walker.next = t + 38000 + Math.random()*30000; return; }
-        var x = walker.x, y = 158;
-        var leg = Math.floor(t/160) % 2;
-        R(x-5, y-26, 10, 10, "#eec39b");            /* head */
-        R(x-5, y-26, 10, 4, "#3a2c22"); R(x-6, y-23, 2, 4, "#3a2c22");
-        R(x-6, y-16, 12, 12, "#546e7a");            /* body */
-        R(x+6, y-12, 4, 4, "#f4f1e8");              /* carrying mug */
-        R(x-5, y-4, 4, 6, "#3c4147"); R(x+1, y-4, 4, 6, "#3c4147");
-        if (leg === 0){ R(x-6, y+1, 4, 2, "#26292d"); R(x+2, y+1, 4, 2, "#26292d"); }
-        else { R(x-4, y+1, 4, 2, "#26292d"); R(x+0, y+1, 4, 2, "#26292d"); }
-      }
-
-      function seatPos(idx){
-        var row = idx < 6 ? 0 : 1;
-        var col = idx % 6;
-        return { x: 52 + col * 76, y: row === 0 ? 168 : 224 };
-      }
-
-      function drawScene(now){
-        var d = new Date(now);
-        ctx.setTransform(2,0,0,2,0,0);
-        var phase = phaseOf(d);
-        var night = d.getHours() < 6 || d.getHours() >= 20;
-
-        /* wall & floor */
-        R(0,0,W,178, night ? "#8f8672" : "#e9dfca");
-        R(0,0,W,6, night ? "#6f675a" : "#d8cbae");
-        R(0,178,W,H-178, "#a97e52");
-        for (var p=0;p<6;p++) R(0, 186+p*15, W, 1, "rgba(90,60,30,.25)");
-        R(0,176,W,2,"#8a653f");
-        /* rug */
-        R(26,190,428,66,"rgba(120,90,60,.18)");
-
-        /* windows */
-        drawWindow(24, 18, 104, 84, d, now);
-        drawWindow(140, 18, 104, 84, d, now);
-        drawWindow(256, 18, 88, 84, d, now);
-
-        /* ceiling lights */
-        for (var li=0; li<3; li++){
-          var lx = 70 + li*150;
-          R(lx, 2, 56, 4, night ? "#ffe9a8" : "#f4efdd");
-          if (night) R(lx-6, 6, 68, 10, "rgba(255,233,168,.14)");
-        }
-
-        /* wall clock */
-        var cxp = 372, cyp = 40;
-        R(cxp-13, cyp-13, 26, 26, "#f6f2e6"); R(cxp-13, cyp-13, 26, 2, "#c9c2ae"); R(cxp-13, cyp+11, 26, 2, "#c9c2ae");
-        var sec = d.getSeconds() + d.getMilliseconds()/1000;
-        var min = d.getMinutes() + sec/60, hr = (d.getHours()%12) + min/60;
-        hand(cxp, cyp, hr/12*Math.PI*2, 7, "#33302a", 2);
-        hand(cxp, cyp, min/60*Math.PI*2, 10, "#33302a", 2);
-        hand(cxp, cyp, sec/60*Math.PI*2, 11, "#e0704f", 1);
-        R(cxp-1, cyp-1, 3, 3, "#33302a");
-
-        /* whiteboard */
-        R(404, 20, 66, 48, "#f4f6f4"); R(404, 20, 66, 3, "#b9c0ba"); R(404, 65, 66, 3, "#b9c0ba");
-        ctx.fillStyle = "#5d7a8a"; ctx.font = "7px 'DotGothic16', sans-serif";
-        ctx.fillText("今日目标", 410, 32);
-        ctx.fillStyle = "#8aa0ac";
-        ctx.fillRect(410, 37, 34, 1); ctx.fillRect(410, 41, 26, 1); ctx.fillRect(410, 45, 38, 1);
-        R(446, 50, 7, 7, "#f2c14e"); R(456, 52, 7, 7, "#e88ca0"); R(410, 52, 7, 7, "#9fc98f");
-
-        /* poster */
-        R(356, 78, 40, 24, "#2e6f68");
-        ctx.fillStyle = "#eaf4ee"; ctx.font = "7px 'DotGothic16', sans-serif";
-        ctx.fillText("安静", 366, 89); ctx.fillText("办公", 366, 98);
-
-        /* plants & cooler */
-        R(6, 138, 14, 16, "#b0623f"); R(2, 122, 8, 12, "#4a7c43"); R(10, 116, 10, 14, "#5d9153"); R(16, 124, 7, 10, "#4a7c43");
-        R(452, 116, 16, 38, "#cfd8da"); R(456, 100, 8, 16, "#9fc6dd"); R(458, 104, 4, 6, "#5d8ab0");
-        R(454, 122, 3, 4, "#d96f4e"); R(461, 122, 3, 4, "#3f6186");
-        R(448, 154, 24, 3, "#8a8f91");
-
-        /* walker behind desks */
-        drawWalker(now, d);
-
-        /* seats */
-        for (var i=0;i<12;i++){
-          var pos = seatPos(i), seat = seats[i];
-          if (seat.empty){
-            /* clearly empty: chair pushed in, screen off, a moving box on the floor */
-            R(pos.x-11, pos.y-10, 22, 5, "#4c4238"); R(pos.x-11, pos.y-10, 22, 2, "#5d5145");
-            R(pos.x+20, pos.y+8, 13, 10, "#c8a06a"); R(pos.x+20, pos.y+12, 13, 1, "#a8834f"); R(pos.x+25, pos.y+8, 2, 10, "#b28c55");
-            drawDesk(pos.x, pos.y, seat, i, now);
-            continue;
-          }
-          var cfg, mode, isUser = false;
-          if (seat.user){
-            isUser = true;
-            cfg = { skin:"#f2c9a0", hair: state.hair, shirt: state.shirt, style:1, seed: 7 };
-            mode = userMode(now);
-            if (now < state.awayUntil){ drawDesk(pos.x, pos.y, seat, i, now); continue; }
-          } else if (seat.remote) {
-            cfg = seat;
-            if (now < (seat.awayUntil||0)){ drawDesk(pos.x, pos.y, seat, i, now); continue; }
-            mode = (seat.action && now < seat.actionUntil) ? seat.action : "type";
-          } else {
-            cfg = seat;
-            if (now > seat.modeUntil){
-              var modes = ["type","type","type","think","sip","type","stretch","think"];
-              if (phase.name.indexOf("午休") >= 0 && i % 3 === 0) modes.push("rest","rest");
-              seat.mode = modes[Math.floor(Math.random()*modes.length)];
-              seat.modeUntil = now + 3500 + Math.random()*8000;
-            }
-            mode = seat.mode === "think" ? "idle" : seat.mode;
-          }
-          drawPerson(pos.x, pos.y, cfg, mode, now, isUser);
-          drawDesk(pos.x, pos.y, seat, i, now);
-          var signText = isUser ? state.status : (seat.remote ? seat.status : null);
-          if (signText){
-            ctx.font = "6px 'DotGothic16', sans-serif";
-            var tw2 = ctx.measureText(signText).width + 5;
-            R(pos.x - tw2/2, pos.y + 20, tw2, 8, "#f6f2e6");
-            ctx.fillStyle = "#5a6d64"; ctx.fillText(signText, pos.x - tw2/2 + 2.5, pos.y + 26);
-          }
-          if (!isUser && seat.mode === "think" && Math.floor(now/1400)%2===0){
-            ctx.font = "8px 'DotGothic16', sans-serif"; ctx.fillStyle = "#8a7a5c";
-            ctx.fillText("…", pos.x + 10, pos.y - 30);
-          }
-        }
-
-        /* night tint */
-        if (night) R(0,0,W,H,"rgba(24,30,66,.13)");
-        if (d.getHours() >= 17 && d.getHours() < 20) R(0,0,W,H,"rgba(232,140,60,.06)");
-      }
-      function hand(cx, cy, ang, len, color, wdt){
-        ctx.strokeStyle = color; ctx.lineWidth = wdt; ctx.beginPath();
-        ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ang)*len, cy - Math.cos(ang)*len); ctx.stroke();
-      }
-      function userMode(now){
-        if (state.offWork) return "idle";
-        if (state.action && now < state.actionUntil) return state.action;
-        if (focus.running) return "type";
-        return "type";
-      }
-
-      var lastFrame = 0;
-      function loop(now){
-        if (now - lastFrame > 50){ drawScene(now); lastFrame = now; }
-        requestAnimationFrame(loop);
-      }
-      requestAnimationFrame(loop);
-
-      /* seat picking */
-      cv.addEventListener("click", function(ev){
-        var rect = cv.getBoundingClientRect();
-        var lx = (ev.clientX - rect.left) / rect.width * W;
-        var ly = (ev.clientY - rect.top) / rect.height * H;
-        for (var i=0;i<12;i++){
-          var pos = seatPos(i);
-          if (Math.abs(lx - pos.x) < 34 && ly > pos.y - 34 && ly < pos.y + 22){
-            if (seats[i].empty){
-              if (state.online){ netSend({ type:"seat", seat:i }); toast("正在换座…"); }
-              else {
-                seats[state.userSeat] = { empty:true, jacket:true };
-                state.userSeat = i;
-                seats[i] = { user:true };
-                toast("换好了。这个位置的光线也不错。");
-              }
-            } else if (seats[i].user){
-              toast("这就是你的工位，椅子还是热的。");
-            } else {
-              toast(state.online ? "那个位置有真同事坐着了。" : "那个位置有人了——他也在假装忙着呢。");
-            }
-            return;
-          }
-        }
-      });
-
-      /* ============ mini avatar preview ============ */
-      var me = $("meCanvas"), mctx = me.getContext("2d");
-      mctx.imageSmoothingEnabled = false;
-      function drawMe(){
-        mctx.setTransform(1,0,0,1,0,0);
-        mctx.fillStyle = "#a8c6cf"; mctx.fillRect(0,0,168,168);
-        mctx.fillStyle = "#8fb4c0"; mctx.fillRect(0,120,168,48);
-        mctx.fillStyle = "#b98d5f"; mctx.fillRect(14,118,140,10);
-        mctx.fillStyle = "#9a744c"; mctx.fillRect(14,128,140,26);
-        var s = 4, cx = 84, by = 118;
-        function RR(x,y,w,h,c){ mctx.fillStyle=c; mctx.fillRect(cx+x*s, by+y*s, w*s, h*s); }
-        RR(-2,-4,4,3,"#2c3136"); /* monitor hint behind? keep simple */
-        RR(-8,-12,16,13, state.shirt);
-        RR(-10,-5,6,4, state.shirt); RR(4,-5,6,4, state.shirt);
-        RR(-5,-3,3,2,"#f2c9a0"); RR(2,-3,3,2,"#f2c9a0");
-        RR(-6,-24,12,12,"#f2c9a0");
-        RR(-7,-25,14,5, state.hair); RR(-7,-20,3,6, state.hair); RR(4,-20,3,6, state.hair);
-        RR(-3,-18,2,2,"#33291f"); RR(2,-18,2,2,"#33291f");
-      }
-      drawMe();
-
-      function buildSwatches(el, colors, key){
-        colors.forEach(function(c){
-          var b = document.createElement("button");
-          b.type = "button"; b.className = "sw" + (state[key] === c ? " sel" : "");
-          b.style.background = c; b.setAttribute("aria-label", "颜色 " + c);
-          b.addEventListener("click", function(){
-            state[key] = c;
-            var sibs = el.querySelectorAll(".sw");
-            for (var i=0;i<sibs.length;i++) sibs[i].classList.remove("sel");
-            b.classList.add("sel");
-            drawMe();
-            netSend({ type:"appearance", shirt: state.shirt, hair: state.hair });
-          });
-          el.appendChild(b);
-        });
-      }
-      buildSwatches($("shirtSw"), SHIRTS, "shirt");
-      buildSwatches($("hairSw"), HAIRS, "hair");
-
-      $("statusChips").addEventListener("click", function(ev){
-        var b = ev.target.closest(".st"); if (!b) return;
-        state.status = b.getAttribute("data-st");
-        var all = $("statusChips").querySelectorAll(".st");
-        for (var i=0;i<all.length;i++) all[i].classList.remove("sel");
-        b.classList.add("sel");
-        $("myStatusLine").textContent = "你的工位小牌子写着：「" + state.status + "」。";
-        netSend({ type:"status", status: state.status });
-      });
-
-      /* ============ actions ============ */
-      function doAction(mode, dur, msg){
-        state.action = mode; state.actionUntil = performance.now() + dur;
-        if (msg) toast(msg);
-      }
-      $("actWater").addEventListener("click", function(){
-        state.water++; updateStats();
-        netSend({ type:"action", action:"water" });
-        doAction("sip", 2200, "水很好喝。今天第 " + state.water + " 杯，离八杯又近了一点。");
-        blip(660);
-      });
-      $("actStretch").addEventListener("click", function(){
-        state.stretch++; updateStats();
-        netSend({ type:"action", action:"stretch" });
-        doAction("stretch", 2600, "嗯——肩膀松开了。隔壁同事也跟着伸了一个。");
-        blip(520);
-      });
-      $("actGaze").addEventListener("click", function(){
-        netSend({ type:"action", action:"gaze" });
-        doAction("gaze", 3200, "窗外没什么特别的。但眼睛休息好了，这就够了。");
-      });
-      $("actTea").addEventListener("click", function(){
-        netSend({ type:"action", action:"tea" });
-        state.awayUntil = performance.now() + 6000;
-        toast("你端着杯子去了茶水间。工位空着，没人会问你去了哪。");
-        setTimeout(function(){ toast("回来了。顺手接了杯热水。"); }, 6400);
-      });
-      $("actDesk").addEventListener("click", function(){
-        netSend({ type:"action", action:"desk" });
-        doAction("think", 2000, "桌面清爽了，脑子也跟着清爽了一点。");
-      });
-
-      /* ============ clock in / out ============ */
-      var clockBtn = $("clockBtn"), offBtn = $("offBtn");
-      clockBtn.addEventListener("click", function(){
-        if (state.clockedIn) return;
-        state.clockedIn = true; state.offWork = false;
-        state.clockInAt = new Date();
-        clockBtn.textContent = "已打卡 · " + pad(state.clockInAt.getHours()) + ":" + pad(state.clockInAt.getMinutes());
-        clockBtn.disabled = true;
-        offBtn.disabled = false;
-        $("sumNote").textContent = "已于 " + pad(state.clockInAt.getHours()) + ":" + pad(state.clockInAt.getMinutes()) + " 打卡。今天的格子，开始一格一格往前走了。";
-        toast("打卡成功。欢迎回来——虽然没人知道你昨天没来。");
-        chime();
-      });
-      offBtn.addEventListener("click", function(){
-        if (!state.clockedIn) return;
-        state.clockedIn = false; state.offWork = true;
-        clockBtn.textContent = "明天见";
-        clockBtn.disabled = true;
-        offBtn.disabled = true;
-        $("sumNote").textContent = "下班打卡完成。今天在岗 " + fmtDur(state.onSeconds) + "，专注 " + state.focusMinutes + " 分钟。辛苦了，真的。";
-        toast("下班了。把椅子推进去，明天这个位置还给你留着。");
-        chime();
-        setTimeout(function(){
-          clockBtn.textContent = "再坐一会儿";
-          clockBtn.disabled = false;
-          clockBtn.onclick = function(){
-            state.offWork = false; state.clockedIn = true; state.clockInAt = new Date();
-            clockBtn.textContent = "已打卡 · " + pad(state.clockInAt.getHours()) + ":" + pad(state.clockInAt.getMinutes());
-            clockBtn.disabled = true; offBtn.disabled = false; clockBtn.onclick = null;
-            $("sumNote").textContent = "又坐下了。加班也好，发呆也好，你说了算。";
-          };
-        }, 600);
-      });
-
-      /* ============ focus timer ============ */
-      var focus = { total: 25*60, left: 25*60, running:false, endAt:0, raf:null };
-      var focusBtn = $("focusBtn"), focusTime = $("focusTime"), focusFill = $("focusFill");
-      function fmtClock(s){ s = Math.max(0, Math.ceil(s)); return pad(Math.floor(s/60)) + ":" + pad(s%60); }
-      function renderFocus(){
-        focusTime.textContent = fmtClock(focus.left);
-        focusFill.style.width = (focus.total ? (100 - focus.left/focus.total*100) : 0) + "%";
-      }
-      document.querySelectorAll(".dur").forEach(function(b){
-        b.addEventListener("click", function(){
-          if (focus.running) return;
-          document.querySelectorAll(".dur").forEach(function(x){ x.classList.remove("sel"); });
-          b.classList.add("sel");
-          focus.total = focus.left = parseInt(b.getAttribute("data-min"),10) * 60;
-          renderFocus();
-        });
-      });
-      function focusTick(){
-        focus.left = (focus.endAt - Date.now())/1000;
-        if (focus.left <= 0){
-          focus.left = 0; focus.running = false;
-          focusBtn.textContent = "开始专注";
-          var mins = Math.round(focus.total/60);
-          state.focusMinutes += mins; updateStats();
-          toast("这一节专注结束了（" + mins + " 分钟）。起来走走，看看窗外。");
-          chime(); renderFocus(); return;
-        }
-        renderFocus();
-        focus.raf = requestAnimationFrame(focusTick);
-      }
-      focusBtn.addEventListener("click", function(){
-        if (focus.running){
-          focus.running = false;
-          if (focus.raf) cancelAnimationFrame(focus.raf);
-          focus.left = Math.max(0, (focus.endAt - Date.now())/1000);
-          focusBtn.textContent = "继续专注";
-          renderFocus();
-        } else {
-          if (focus.left <= 0) focus.left = focus.total;
-          focus.running = true;
-          focus.endAt = Date.now() + focus.left*1000;
-          focusBtn.textContent = "暂停";
-          focusTick();
-          toast("专注开始。这一节里，全办公室都陪你一起安静。");
-        }
-      });
-      renderFocus();
-
-      /* ============ stats / clock UI ============ */
-      function fmtDur(sec){
-        var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60);
-        if (h > 0) return h + " 小时 " + m + " 分";
-        if (m > 0) return m + " 分钟";
-        return sec + " 秒";
-      }
-      function updateStats(){
-        $("stFocus").innerHTML = state.focusMinutes + '<span style="font-size:14px;"> 分</span>';
-        $("stWater").innerHTML = state.water + '<span style="font-size:14px;"> 杯</span>';
-        $("stStretch").innerHTML = state.stretch + '<span style="font-size:14px;"> 次</span>';
-      }
-      var WEEK = ["周日","周一","周二","周三","周四","周五","周六"];
-      var tlBuilt = "";
-      function tickUI(){
-        var d = new Date();
-        $("clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-        $("dateline").textContent = d.getFullYear() + " 年 " + (d.getMonth()+1) + " 月 " + d.getDate() + " 日 · " + WEEK[d.getDay()];
-        var ph = phaseOf(d);
-        $("phaseLabel").textContent = ph.name;
-        $("greet").textContent = ph.greet;
-        $("presence").textContent = state.online
-          ? "真实在场 " + state.realCount + " 人（含你）· 房间 " + (state.room+1)
-          : "离线陪伴模式 · 虚拟同事陪你坐着";
-
-        if (state.clockedIn){ state.onSeconds++; }
-        $("stOn").textContent = state.clockedIn || state.onSeconds ? fmtDur(state.onSeconds) : "—";
-
-        /* workday progress 9:00-18:00 */
-        var mins = d.getHours()*60 + d.getMinutes();
-        var pct = Math.max(0, Math.min(100, (mins - 540) / (1080 - 540) * 100));
-        $("dayFill").style.width = pct + "%";
-        $("dayNote").textContent = mins < 540 ? "工作日进度：还没到 09:00，先把咖啡泡上。" :
-          mins > 1080 ? "工作日进度：已经过了 18:00，今天到这里就很好。" :
-          "工作日进度：" + Math.round(pct) + "% · 09:00 – 18:00";
-
-        /* timeline */
-        var key = d.getHours()*60 + d.getMinutes();
-        var sig = "";
-        var html = "";
-        var nowIdx = -1;
-        for (var i=0;i<SCHEDULE.length;i++){
-          var s = SCHEDULE[i], start = s.h*60 + s.m;
-          var end = (i+1 < SCHEDULE.length) ? SCHEDULE[i+1].h*60 + SCHEDULE[i+1].m : 18*60;
-          var cls = "";
-          if (key >= start && key < end){ cls = "now"; nowIdx = i; }
-          else if (key >= end){ cls = "done"; }
-          sig += cls;
-          html += '<li class="' + cls + '"><span class="t">' + pad(s.h) + ":" + pad(s.m) + '</span><span class="what">' + s.label + '</span>' +
-            (cls === "now" ? '<span class="flag">现在</span>' : '') + '</li>';
-        }
-        if (sig !== tlBuilt){ tlBuilt = sig; $("timeline").innerHTML = html; }
-      }
-      tickUI();
-      setInterval(tickUI, 1000);
-
-      /* ============ ambient sound (synthesized, off by default) ============ */
-      var AC = null, soundOn = false, master = null, clickTimer = null;
-      function ensureAudio(){
-        if (AC) return;
-        var Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        AC = new Ctx();
-        master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
-        /* room tone: filtered noise */
-        var len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), data = buf.getChannelData(0);
-        var last = 0;
-        for (var i=0;i<len;i++){ var w = Math.random()*2-1; last = (last + 0.02*w)/1.02; data[i] = last*3.2; }
-        var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
-        var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
-        var g = AC.createGain(); g.gain.value = 0.5;
-        src.connect(lp); lp.connect(g); g.connect(master); src.start();
-      }
-      function keyClick(){
-        if (!AC || !soundOn) return;
-        var t = AC.currentTime;
-        var o = AC.createOscillator(); o.type = "square"; o.frequency.value = 1400 + Math.random()*900;
-        var g = AC.createGain();
-        g.gain.setValueAtTime(0.012 + Math.random()*0.012, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-        var p = AC.createStereoPanner ? AC.createStereoPanner() : null;
-        o.connect(g);
-        if (p){ p.pan.value = Math.random()*1.4 - 0.7; g.connect(p); p.connect(master); }
-        else g.connect(master);
-        o.start(t); o.stop(t + 0.04);
-        clickTimer = setTimeout(keyClick, 130 + Math.random()*700);
-      }
-      function blip(freq){
-        if (!AC || !soundOn) return;
-        var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-        o.type = "sine"; o.frequency.value = freq || 600;
-        g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-        o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
-      }
-      function chime(){
-        if (!AC) return;
-        if (AC.state === "suspended") AC.resume();
-        [523.25, 659.25, 783.99].forEach(function(f, i){
-          var t = AC.currentTime + i*0.14, o = AC.createOscillator(), g = AC.createGain();
-          o.type = "sine"; o.frequency.value = f;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.08, t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-          o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.75);
-        });
-      }
-      $("soundBtn").addEventListener("click", function(){
-        ensureAudio();
-        if (!AC){ toast("这个浏览器不支持声音，那就安安静静地坐着吧。"); return; }
-        if (AC.state === "suspended") AC.resume();
-        soundOn = !soundOn;
-        master.gain.linearRampToValueAtTime(soundOn ? 0.16 : 0, AC.currentTime + 0.4);
-        this.textContent = "白噪音：" + (soundOn ? "开" : "关");
-        this.classList.toggle("on", soundOn);
-        this.setAttribute("aria-pressed", soundOn ? "true" : "false");
-        if (soundOn){ keyClick(); toast("空调的嗡嗡声、远处的键盘声——办公室就该是这个声音。"); }
-        else if (clickTimer){ clearTimeout(clickTimer); }
-      });
-
-      /* ============ realtime presence (no chat, no names) ============ */
-      var ws = null, reconnectMs = 1000, reconnectTimer = null, pingTimer = null;
-      var ACTION_MODES = { water:"sip", stretch:"stretch", gaze:"gaze", desk:"think" };
-      var ACTION_DUR = { water:2200, stretch:2600, gaze:3200, desk:2000, tea:6000 };
-      function wsUrl(){
-        var q = new URLSearchParams(location.search).get("ws");
-        if (q) return q;
-        if (location.protocol === "file:") return "ws://127.0.0.1:8787/ws";
-        return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
-      }
-      function netSend(obj){
-        if (ws && ws.readyState === WebSocket.OPEN){
-          try { ws.send(JSON.stringify(obj)); } catch(e){}
-        }
-      }
-      function setOffline(){
-        if (state.online) toast("和办公室断开了，先由虚拟同事陪你坐着。");
-        state.online = false; state.myId = null; state.room = null; state.realCount = 0;
-        buildOfflineSeats();
-        $("modeNote").textContent = "离线陪伴模式：同事是陪你坐着的虚拟身影——不会说话，也永远不会盘问你。";
-      }
-      function applyState(msg){
-        state.online = true; state.myId = msg.you; state.room = msg.room;
-        state.realCount = msg.occupants.length;
-        var prevRemote = {};
-        seats.forEach(function(s){ if (s && s.remote) prevRemote[s.id] = s; });
-        var next = [];
-        for (var i=0;i<12;i++) next.push({ empty:true });
-        msg.occupants.forEach(function(o){
-          if (o.id === msg.you){ state.userSeat = o.seat; next[o.seat] = { user:true }; }
-          else {
-            var old = prevRemote[o.id] || {};
-            next[o.seat] = {
-              remote:true, id:o.id, skin:o.skin, hair:o.hair, shirt:o.shirt,
-              style:o.style, status:o.status, seed: old.seed || (o.seat*7919+13),
-              mode:"type", action: old.action || null,
-              actionUntil: old.actionUntil || 0, awayUntil: old.awayUntil || 0
-            };
-          }
-        });
-        seats = next;
-        $("modeNote").textContent = "现在是真多人办公室：身边是真实访客，但没有聊天、没有名字，谁也不会盘问你。";
-      }
-      function applyAction(msg){
-        if (msg.id === state.myId) return;
-        for (var i=0;i<seats.length;i++){
-          var s = seats[i];
-          if (s && s.remote && s.id === msg.id){
-            var now = performance.now();
-            if (msg.action === "tea"){ s.awayUntil = now + ACTION_DUR.tea; }
-            else { s.action = ACTION_MODES[msg.action] || "type"; s.actionUntil = now + (ACTION_DUR[msg.action]||2000); }
-            return;
-          }
-        }
-      }
-      function connect(){
-        var sock;
-        try { sock = new WebSocket(wsUrl()); } catch(e){ scheduleReconnect(); return; }
-        ws = sock;
-        sock.addEventListener("open", function(){
-          reconnectMs = 1000;
-          netSend({ type:"hello", shirt: state.shirt, hair: state.hair, status: state.status });
-          if (pingTimer) clearInterval(pingTimer);
-          pingTimer = setInterval(function(){ netSend({ type:"ping" }); }, 25000);
-        });
-        sock.addEventListener("message", function(ev){
-          var msg; try { msg = JSON.parse(ev.data); } catch(e){ return; }
-          if (msg.type === "state"){
-            var wasOnline = state.online;
-            applyState(msg);
-            if (!wasOnline) toast("连上真办公室了。现在真实在场 " + state.realCount + " 人（含你）。");
-          } else if (msg.type === "action"){ applyAction(msg); }
-          else if (msg.type === "seat_denied"){ toast("那个位置刚被人坐了，换一个吧。"); }
-        });
-        sock.addEventListener("close", function(){
-          if (pingTimer) clearInterval(pingTimer);
-          if (ws === sock) ws = null;
-          setOffline();
-          scheduleReconnect();
-        });
-        sock.addEventListener("error", function(){ try { sock.close(); } catch(e){} });
-      }
-      function scheduleReconnect(){
-        if (reconnectTimer) return;
-        reconnectTimer = setTimeout(function(){
-          reconnectTimer = null;
-          reconnectMs = Math.min(reconnectMs * 2, 30000);
-          connect();
-        }, reconnectMs);
-      }
-      connect();
-    })();
-    </script>
-  </body>
+/* ---------- 时钟 ---------- */
+function tick(){
+  const now=new Date();
+  $('clock').textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  const st=shiftState(now);
+  SHIFTS.forEach(s=>$(s.id).classList.toggle('now',!!st.cur&&st.cur.id===s.id));
+  const pill=$('shiftPill');pill.textContent=st.label;pill.className='pill'+(st.cur&&st.cur.name!=='午休'?'':' off');
+  $('countdown').innerHTML=st.cur?`距离${st.cur.name==='午休'?'下午班开始':'本班次结束'}还有 <b>${fmtMin(st.nextMin)}</b>`:`${st.nextName}，还有 <b>${fmtMin(st.nextMin)}</b>`;
+  const p=pomoState(now);
+  $('pomoTime').textContent=pad(Math.floor(p.remain/60))+':'+pad(p.remain%60);
+  $('pomoPhase').textContent=p.phase;
+  $('pomoTitle').textContent=p.title;
+  $('pomoDesc').textContent=p.desc;
+  $('ring').style.setProperty('--p',Math.round(p.frac*100)+'%');
+  if(att.in){const end=att.out||Date.now();const mins=Math.max(0,Math.floor((end-att.in)/60000));$('attDur').textContent=Math.floor(mins/60)+':'+pad(mins%60)}
+}
+renderTasks();renderAtt();renderStatusBtns();renderSeats();connect();tick();setInterval(tick,1000);
+</script>
+</body>
 </html>

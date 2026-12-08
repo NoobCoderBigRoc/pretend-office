@@ -26,6 +26,30 @@ async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+// 后台 Basic Auth：用户名 admin，密码读 Worker secret ADMIN_PASSWORD。
+// 未配置密码时 fail-closed（503），绝不放行。
+async function checkAdminAuth(request, env) {
+  if (!env.ADMIN_PASSWORD) {
+    return new Response("admin disabled: ADMIN_PASSWORD not configured", { status: 503 });
+  }
+  const header = request.headers.get("Authorization") || "";
+  const [scheme, encoded] = header.split(" ");
+  let provided = "";
+  if (scheme === "Basic" && encoded) {
+    try { provided = atob(encoded); } catch { provided = ""; }
+  }
+  // 先哈希再恒定时间比较，避免长度差异泄露
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(provided)),
+    crypto.subtle.digest("SHA-256", enc.encode(`admin:${env.ADMIN_PASSWORD}`)),
+  ]);
+  if (crypto.subtle.timingSafeEqual(a, b)) return null; // 通过
+  return new Response("unauthorized", {
+    status: 401,
+    headers: { "WWW-Authenticate": 'Basic realm="Pretend Office Admin"' },
+  });
+}
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -82,6 +106,8 @@ export default {
       return Response.json({ ok: true, capacity: CAPACITY });
     }
     if (url.pathname === "/stats" || url.pathname === "/admin") {
+      const denied = await checkAdminAuth(request, env);
+      if (denied) return denied;
       const stub = env.STATS.get(env.STATS.idFromName("global"));
       return stub.fetch(new Request(`https://stats${url.pathname}`));
     }
